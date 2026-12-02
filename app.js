@@ -1,4 +1,6 @@
-// Автоматическое сохранение в память браузера
+// СПИСОК ГОТОВЫХ ФАЙЛОВ В ПАПКЕ texts/ (дописывай новые номера через запятую)
+const AVAILABLE_PARTS = [1, 2];
+
 const storage = {
   get(key, fallback) {
     try {
@@ -17,7 +19,6 @@ let loadedParts = [];
 let currentPartIdx = 0;
 let showOnlyBookmarks = false;
 
-// Встроенный надёжный парсер Markdown -> HTML
 function parseMarkdownToHtml(mdText) {
   let clean = mdText.replace(/^```[a-z]*\s*\n/i, '').replace(/\n```\s*$/i, '');
   const lines = clean.split('\n');
@@ -103,32 +104,26 @@ function parseMarkdownToHtml(mdText) {
   return html;
 }
 
-// Загрузка всех файлов texts/1.md, 2.md, 3.md...
 async function loadAllMarkdownFiles() {
   const statusEl = document.getElementById('status-banner');
-  let num = 1;
-  while (num <= 30) {
-    try {
-      const res = await fetch(`texts/${num}.md`);
-      if (!res.ok) break;
+  try {
+    const requests = AVAILABLE_PARTS.map(async (num) => {
+      const res = await fetch(`./texts/${num}.md?v=${Date.now()}`);
+      if (!res.ok) throw new Error(`Файл texts/${num}.md не найден (код ${res.status})`);
       const md = await res.text();
-      loadedParts.push({ num, raw: md });
-      num++;
-    } catch (e) { break; }
-  }
+      return { num, raw: md };
+    });
 
-  if (loadedParts.length === 0) {
-    statusEl.textContent = 'Файлы конспекта не найдены в папке texts/ (проверьте наличие texts/1.md).';
-    return;
+    loadedParts = await Promise.all(requests);
+    statusEl.textContent = `Загружено разделов: ${loadedParts.length}`;
+    buildTOC();
+    renderPart(0);
+    handleHashOnLoad();
+  } catch (err) {
+    statusEl.textContent = `Ошибка: ${err.message}. Проверь названия файлов в папке texts.`;
   }
-
-  statusEl.textContent = `Загружено разделов из конспекта: ${loadedParts.length}`;
-  buildTOC();
-  renderPart(0);
-  handleHashOnLoad();
 }
 
-// Сборка двухколоночной сетки со сносками и заметками
 function buildRuleBlocks(rawHtml, partNum) {
   const temp = document.createElement('div');
   temp.innerHTML = rawHtml;
@@ -210,7 +205,6 @@ function renderUserNoteSlot(ruleId) {
     </div>`;
 }
 
-// Построение дерева оглавления слева
 function buildTOC() {
   const tree = document.getElementById('toc-tree');
   tree.innerHTML = '';
@@ -276,7 +270,6 @@ function buildTOC() {
   document.getElementById('bookmark-count').textContent = bookmarks.length;
 }
 
-// Отрисовка выбранной части
 function renderPart(idx) {
   if (!loadedParts[idx]) return;
   currentPartIdx = idx;
@@ -297,7 +290,6 @@ function renderPart(idx) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// Клики внутри контента (закладки, заметки, режим проверки, ссылки)
 document.getElementById('content-area').addEventListener('click', e => {
   if (e.target.classList.contains('bm-toggle')) {
     const id = e.target.dataset.id;
@@ -354,7 +346,6 @@ document.getElementById('content-area').addEventListener('click', e => {
   }
 });
 
-// Живой поиск
 const searchInput = document.getElementById('search-input');
 const clearSearch = document.getElementById('clear-search');
 
@@ -390,7 +381,6 @@ clearSearch.onclick = () => {
   renderPart(currentPartIdx);
 };
 
-// Фильтр закладок и режим проверки
 document.getElementById('filter-bookmarks').onclick = function() {
   showOnlyBookmarks = !showOnlyBookmarks;
   this.classList.toggle('active', showOnlyBookmarks);
@@ -402,7 +392,6 @@ document.getElementById('toggle-quiz').onclick = function() {
   this.classList.toggle('active');
 };
 
-// Переключение страниц и горячие клавиши
 document.getElementById('prev-part').onclick = () => renderPart(currentPartIdx - 1);
 document.getElementById('next-part').onclick = () => renderPart(currentPartIdx + 1);
 
@@ -411,7 +400,6 @@ document.addEventListener('keydown', e => {
   if (e.altKey && e.key === 'ArrowLeft' && currentPartIdx > 0) renderPart(currentPartIdx - 1);
 });
 
-// Кнопка Наверх и мобильное меню
 const scrollBtn = document.getElementById('scroll-top');
 window.onscroll = () => { scrollBtn.style.display = window.scrollY > 400 ? 'block' : 'none'; };
 scrollBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
