@@ -8,15 +8,13 @@
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
-  <!-- Парсер Markdown -->
-  <script src="https://jsdelivr.net"></script>
 </head>
 <body>
 
   <!-- Мобильная шапка -->
   <header class="mobile-header">
     <button id="menu-toggle" class="icon-btn">☰ Оглавление</button>
-    <span class="mobile-logo">Grammatik.de</span>
+    <span class="mobile-logo">Deutsche Grammatik</span>
   </header>
   <div id="sidebar-overlay" class="overlay"></div>
 
@@ -45,15 +43,6 @@
 
     <!-- Древовидное оглавление -->
     <nav id="toc-tree" class="toc-tree"></nav>
-
-    <!-- Экспорт / Импорт личных заметок и закладок -->
-    <div class="sidebar-footer">
-      <button id="export-data" class="footer-btn">↓ Сохранить заметки</button>
-      <label class="footer-btn">
-        ↑ Загрузить
-        <input type="file" id="import-data" accept=".json" hidden />
-      </label>
-    </div>
   </aside>
 
   <!-- Основное полотно справа -->
