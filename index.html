@@ -3,139 +3,102 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Grammatik — Онлайн-свод</title>
+  <title>Grammatik — Полный справочник немецкой грамматики</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lora:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <!-- Подключение библиотеки Supabase -->
+  
+  <!-- Библиотеки: Supabase и парсер Markdown -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body>
 
-  <button class="mobile-menu-toggle" id="menuToggle">☰ Оглавление</button>
-  <div class="overlay" id="overlay"></div>
+  <!-- МОБИЛЬНАЯ ШАПКА -->
+  <div class="mobile-topbar">
+    <span class="brand-title" style="font-size: 18px;">Grammatik</span>
+    <button class="mobile-menu-btn" id="mobile-menu-toggle">☰ Оглавление</button>
+  </div>
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
-  <!-- Левое меню (Оглавление) -->
+  <!-- ==================== ЛЕВОЕ МЕНЮ ==================== -->
   <aside class="sidebar" id="sidebar">
-    <div class="logo-area">
-      <span class="logo">Grammatik</span>
+    <div class="sidebar-sticky-top">
+      <div class="brand-header">
+        <span class="brand-title">Grammatik</span>
+        <span class="brand-badge">Онлайн-свод</span>
+      </div>
+
+      <!-- Компактный блок авторизации Supabase -->
+      <div class="auth-mini" id="auth-box">
+        <input type="email" id="sb-email" placeholder="Email для облака">
+        <button id="sb-login">Войти</button>
+      </div>
+      <div id="sb-status" class="auth-status"></div>
+
+      <div class="search-wrap">
+        <input type="text" id="search-input" class="search-input" placeholder="Поиск по правилам..." autocomplete="off">
+        <button id="search-clear" class="search-clear" title="Очистить">✕</button>
+      </div>
+
+      <div class="tools-row">
+        <button id="btn-filter-bm" class="tool-btn">
+          <span>⚑ Закладки (<span id="bm-count">0</span>)</span>
+        </button>
+        <button id="btn-quiz-mode" class="tool-btn">
+          <span>👁 Проверка</span>
+        </button>
+      </div>
     </div>
-    
-    <!-- Блок авторизации Supabase перенесен в сайдбар для наглядности -->
-    <div class="auth-box" id="authBox">
-        <p class="auth-title">Синхронизация заметок</p>
-        <div class="auth-inputs">
-            <input type="email" id="emailInput" placeholder="Ваш Email для входа">
-            <button id="loginBtn">Войти</button>
+
+    <!-- Дерево оглавления -->
+    <div class="sidebar-scroll" id="sidebar-tree">
+      <div class="part-title">Часть I. Морфология</div>
+
+      <div class="tree-chapter open" id="chap-1">
+        <button class="tree-btn">
+          <span class="tree-label"><span class="tree-bm">⚑</span>1. Имя существительное</span>
+          <span class="arrow">▸</span>
+        </button>
+        <div class="tree-children">
+          <!-- Ссылки теперь вызывают функцию загрузки MD файла из папки texts/ -->
+          <div class="tree-leaf active" data-file="texts/1.md">1.1. Артикль (Artikel)</div>
+          <div class="tree-leaf" data-file="texts/2.md">1.2. Грамматический род (Genus)</div>
+          <div class="tree-leaf" data-file="texts/3.md">1.3. Склонение существительных</div>
+          <div class="tree-leaf" data-file="texts/4.md">1.4. Множественное число (Plural)</div>
         </div>
-        <p class="auth-status" id="authStatus">Вы работаете оффлайн</p>
+      </div>
+
+      <div class="tree-chapter" id="chap-2">
+        <button class="tree-btn">
+          <span class="tree-label"><span class="tree-bm">⚑</span>2. Местоимение</span>
+          <span class="arrow">▸</span>
+        </button>
+        <div class="tree-children">
+          <div class="tree-leaf">В разработке...</div>
+        </div>
+      </div>
     </div>
 
-    <nav class="toc-tree">
-      <details open>
-        <summary>Часть I. Морфология</summary>
-        <ul>
-          <li>
-            <a href="#section-1" class="active">1. Имя существительное</a>
-            <ul>
-              <li><a href="#section-1-1">1.1. Артикль</a></li>
-              <li><a href="#section-1-1-1">1.1.1. Функция артикля</a></li>
-            </ul>
-          </li>
-          <li><a href="#">2. Местоимение</a></li>
-        </ul>
-      </details>
-    </nav>
-  </aside>
-
-  <!-- Основной контент -->
-  <main class="main-content">
-    <div class="top-bar">
-      <!-- Переключатель режима проверки -->
-      <label class="toggle-switch">
-        <input type="checkbox" id="checkModeToggle">
-        <span class="slider"></span>
-        <span class="label-text">👁 Проверка (скрыть артикли)</span>
+    <div class="sidebar-footer">
+      <button class="backup-link" id="export-notes">↓ Сохранить заметки</button>
+      <label class="backup-link" style="cursor:pointer;">
+        ↑ Загрузить
+        <input type="file" accept=".json" style="display:none;" id="import-notes">
       </label>
     </div>
+  </aside>
 
-    <!-- Текстовая колонка -->
-    <article class="text-column">
-      <h1 id="section-1">1. Имя существительное <span class="de-title">(das Substantiv / das Nomen)</span></h1>
-      
-      <div class="rule-box">
-        <strong>📌 Главное правило:</strong> Имя существительное обозначает предметы или явления, всегда пишется в немецком языке с заглавной буквы, сопровождается артиклем (или заменяющим его словом) и обладает грамматическими категориями рода, числа и падежа.
-      </div>
-
-      <h3>Классификация существительных по значению</h3>
-      <p>Имена существительные делятся на три основные группы:</p>
-      
-      <div class="examples-card">
-        <div class="example-row">
-          <div class="de-side"><span class="de-word gender-das" data-article="das">das Auto</span></div>
-          <div class="ru-side">автомобиль</div>
-        </div>
-        <div class="example-row">
-          <div class="de-side"><span class="de-word gender-der" data-article="der">der Mann</span></div>
-          <div class="ru-side">мужчина</div>
-        </div>
-        <div class="example-row">
-          <div class="de-side"><span class="de-word gender-die" data-article="die">die Seele</span></div>
-          <div class="ru-side">душа</div>
-        </div>
-      </div>
-
-      <div class="exception-box">
-        <span class="exception-badge">ИСКЛЮЧЕНИЯ:</span>
-        <p>Одушевлёнными могут быть и определённые абстрактные существительные, обозначающие организационные формы людей: <span class="de-word gender-die">Die Firma</span> lädt Sie zum Seminar ein.</p>
-      </div>
-
-      <h2 id="section-1-1">1.1. Артикль <span class="de-title">(der Artikel)</span></h2>
-      <p>Артикль выполняет две функции: выражает грамматические категории и передаёт значение определённости.</p>
-
-      <div class="table-wrapper">
-        <table class="grammar-table">
-          <thead>
-            <tr>
-              <th>Падеж</th>
-              <th>Опред. (m)</th>
-              <th>Опред. (f)</th>
-              <th>Опред. (n)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>N</strong></td>
-              <td><span class="de-word gender-der">der</span></td>
-              <td><span class="de-word gender-die">die</span></td>
-              <td><span class="de-word gender-das">das</span></td>
-            </tr>
-            <tr>
-              <td><strong>G</strong></td>
-              <td><span class="de-word gender-der">des</span></td>
-              <td><span class="de-word gender-die">der</span></td>
-              <td><span class="de-word gender-das">des</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </article>
-
-    <!-- Правая колонка для заметок пользователя и сносок -->
-    <aside class="right-column">
-      <div class="sidenote">
-        В школьных грамматиках также встречаются названия Nennwort, Namenswort, Dingwort и Hauptwort.
-      </div>
-      <div class="user-note-box">
-        <h4>Мои примеры ✎</h4>
-        <textarea id="noteInput_1_1" placeholder="Добавить свой пример к правилу 1.1..."></textarea>
-        <!-- Кнопка сохранения заметки -->
-        <button id="saveNoteBtn_1_1" data-rule="1_1" class="save-btn">Сохранить заметку</button>
-      </div>
-    </aside>
+  <!-- ==================== ОСНОВНОЙ КОНТЕНТ ==================== -->
+  <main class="main" id="main-content">
+    <!-- Сюда скрипт динамически отрендерит HTML из файла 1.md -->
+    <div style="padding: 40px; color: var(--ink-muted);">Загрузка контента...</div>
   </main>
-  
+
+  <button class="scroll-top-btn" id="scroll-top" title="Наверх">↑ Наверх</button>
+  <div class="toast" id="toast-msg">Сохранено</div>
+
   <script src="app.js"></script>
 </body>
 </html>
