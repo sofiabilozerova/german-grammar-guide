@@ -15,17 +15,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   const statusText = document.getElementById('sb-status');
 
   // 1. ФОНОВОЕ ПОДКЛЮЧЕНИЕ SUPABASE (не тормозит загрузку страницы)
-  async function connectSupabase() {
-    if (sbClient) return sbClient;
-    try {
-      const mod = await import('https://esm.sh');
-      sbClient = mod.createClient(supabaseUrl, supabaseKey);
-      return sbClient;
-    } catch (e) {
-      console.warn('Не удалось загрузить модуль Supabase:', e);
-      return null;
-    }
+async function connectSupabase() {
+  if (sbClient) return sbClient;
+  if (window.supabase && typeof window.supabase.createClient === 'function') {
+    sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+    return sbClient;
   }
+  return null;
+}
 
   async function initCloudSync() {
     const client = await connectSupabase();
