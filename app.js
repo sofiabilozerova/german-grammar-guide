@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let userBookmarks = JSON.parse(localStorage.getItem('userBookmarks') || '[]');
   let userNotes = JSON.parse(localStorage.getItem('userNotes') || '{}');
   let showOnlyBookmarks = false;
+  let currentLoadedFile = '';
 
   const mainContent = document.getElementById('main-content');
   const loginBtn = document.getElementById('sb-login');
@@ -88,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 3. МЕНЮ И НАВИГАЦИЯ
+  // 3. МОБИЛЬНОЕ МЕНЮ И РАСКРЫТИЕ ПАПОК ДЕРЕВА
   const mobileToggle = document.getElementById('mobile-menu-toggle');
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sidebar-overlay');
@@ -100,8 +101,12 @@ document.addEventListener('DOMContentLoaded', () => {
   overlay?.addEventListener('click', toggleMenu);
 
   document.querySelectorAll('.tree-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       btn.parentElement.classList.toggle('open');
+      const file = btn.getAttribute('data-file');
+      if (file && currentLoadedFile !== file) {
+        await loadHtmlFragment(file);
+      }
     });
   });
 
@@ -111,6 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const response = await fetch(`${filePath}?v=${Date.now()}`);
       if (!response.ok) {
+        currentLoadedFile = '';
         mainContent.innerHTML = `
           <div class="chapter-header">
             <h1>Раздел в разработке</h1>
@@ -119,9 +125,12 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       mainContent.innerHTML = await response.text();
+      currentLoadedFile = filePath;
       bindInPageInteractions();
+      updateBookmarksUI();
       updateNavigationFooter();
     } catch (e) {
+      currentLoadedFile = '';
       mainContent.innerHTML = `<div style="padding:24px; color:#BE185D;">Ошибка загрузки: ${e.message}</div>`;
     }
   }
@@ -133,11 +142,11 @@ document.addEventListener('DOMContentLoaded', () => {
       anchor.onclick = function (e) {
         e.preventDefault();
         const targetEl = document.getElementById(this.getAttribute('href').slice(1));
-        if (targetEl) window.scrollTo({ top: targetEl.offsetTop - 20, behavior: 'smooth' });
+        if (targetEl) window.scrollTo({ top: targetEl.offsetTop - 24, behavior: 'smooth' });
       };
     });
 
-    // Закладки
+    // Закладки у заголовков правил
     mainContent.querySelectorAll('.bm-toggle').forEach(btn => {
       const ruleId = btn.dataset.bm;
       btn.classList.toggle('active', userBookmarks.includes(ruleId));
@@ -154,12 +163,12 @@ document.addEventListener('DOMContentLoaded', () => {
       };
     });
 
-    // Спойлеры
+    // Спойлеры самопроверки
     mainContent.querySelectorAll('.spoiler').forEach(sp => {
       sp.onclick = () => sp.classList.toggle('revealed');
     });
 
-    // Личные заметки
+    // Личные заметки на полях
     mainContent.querySelectorAll('.user-note-slot').forEach(slot => {
       const ruleId = slot.dataset.noteId;
       const addBtn = slot.querySelector('.add-note-btn');
@@ -217,17 +226,35 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // 6. КАСКАДНЫЕ ЗАКЛАДКИ В ДЕРЕВЕ МЕНЮ И ФИЛЬТР
   function updateBookmarksUI() {
     const countSpan = document.getElementById('bm-count');
     if (countSpan) countSpan.textContent = userBookmarks.length;
 
-    // Фильтр «Только закладки»
-    mainContent.querySelectorAll('.rule-block').forEach(block => {
-      if (!showOnlyBookmarks) {
-        block.style.display = '';
+    // Отмечаем подпункты в дереве
+    document.querySelectorAll('.tree-leaf').forEach(leaf => {
+      const anchor = leaf.dataset.anchor;
+      const isBm = anchor && userBookmarks.includes(anchor);
+      leaf.classList.toggle('bookmarked', Boolean(isBm));
+      leaf.classList.toggle('hidden-by-filter', showOnlyBookmarks && !isBm);
+    });
+
+    // Каскадно отмечаем родительские главы/разделы (снизу вверх)
+    const chapters = Array.from(document.querySelectorAll('.tree-chapter')).reverse();
+    chapters.forEach(chapter => {
+      const hasAnyBm = chapter.querySelector('.tree-leaf.bookmarked') !== null;
+      chapter.classList.toggle('has-bookmark', hasAnyBm);
+      if (showOnlyBookmarks) {
+        chapter.classList.toggle('hidden-by-filter', !hasAnyBm);
+        if (hasAnyBm) chapter.classList.add('open');
       } else {
-        block.style.display = userBookmarks.includes(block.id) ? '' : 'none';
+        chapter.classList.remove('hidden-by-filter');
       }
+    });
+
+    // Фильтруем блоки правил на текущей странице
+    mainContent.querySelectorAll('.rule-block').forEach(block => {
+      block.style.display = (!showOnlyBookmarks || userBookmarks.includes(block.id)) ? '' : 'none';
     });
   }
 
@@ -238,14 +265,28 @@ document.addEventListener('DOMContentLoaded', () => {
     updateBookmarksUI();
   });
 
-  // 6. КЛИКИ ПО ДЕРЕВУ И НИЖНЯЯ НАВИГАЦИЯ
+  // 7. КЛИКИ ПО ПУНКТАМ ДЕРЕВА И НИЖНЯЯ НАВИГАЦИЯ
   document.querySelectorAll('.tree-leaf[data-file]').forEach(leaf => {
-    leaf.addEventListener('click', () => {
+    leaf.addEventListener('click', async () => {
       document.querySelectorAll('.tree-leaf').forEach(l => l.classList.remove('active'));
       leaf.classList.add('active');
       if (window.innerWidth <= 1100) toggleMenu();
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      loadHtmlFragment(leaf.getAttribute('data-file'));
+
+      const file = leaf.getAttribute('data-file');
+      const anchor = leaf.getAttribute('data-anchor');
+
+      if (currentLoadedFile !== file) {
+        await loadHtmlFragment(file);
+      }
+
+      if (anchor) {
+        const target = document.getElementById(anchor);
+        if (target) {
+          window.scrollTo({ top: target.offsetTop - 24, behavior: 'smooth' });
+          return;
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
 
@@ -271,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 7. РЕЖИМ ПРОВЕРКИ И ПОИСК
+  // 8. РЕЖИМ ПРОВЕРКИ И ПОИСК
   const quizBtn = document.getElementById('btn-quiz-mode');
   quizBtn?.addEventListener('click', () => {
     quizBtn.classList.toggle('active-quiz');
@@ -315,7 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => toast.classList.remove('show'), 2500);
   }
 
-  // ЗАПУСК: сначала мгновенно грузим страницу, затем подключаем облако
+  // ЗАПУСК
   updateBookmarksUI();
   const initialFile = document.querySelector('.tree-leaf.active')?.getAttribute('data-file');
   if (initialFile) loadHtmlFragment(initialFile);
