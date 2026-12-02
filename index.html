@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Grammatik — Онлайн-свод</title>
@@ -9,6 +8,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <!-- Подключение библиотеки Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -40,11 +41,18 @@
   <!-- Основной контент -->
   <main class="main-content">
     <div class="top-bar">
+      <!-- Переключатель режима проверки -->
       <label class="toggle-switch">
         <input type="checkbox" id="checkModeToggle">
         <span class="slider"></span>
         <span class="label-text">👁 Проверка (скрыть артикли)</span>
       </label>
+
+      <!-- Блок авторизации Supabase -->
+      <div class="auth-box">
+        <input type="email" id="emailInput" placeholder="Ваш Email">
+        <button id="loginBtn">Войти</button>
+      </div>
     </div>
 
     <!-- Текстовая колонка -->
@@ -116,7 +124,9 @@
       </div>
       <div class="user-note-box">
         <h4>Мои примеры ✎</h4>
-        <textarea placeholder="Добавить свой пример к правилу 1.1..."></textarea>
+        <textarea id="noteInput_1_1" placeholder="Добавить свой пример к правилу 1.1..."></textarea>
+        <!-- Кнопка сохранения заметки -->
+        <button id="saveNoteBtn_1_1" data-rule="1_1" class="save-btn">Сохранить заметку</button>
       </div>
     </aside>
   </main>
