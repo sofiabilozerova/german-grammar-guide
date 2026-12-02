@@ -1,7 +1,7 @@
 // 1. Инициализация Supabase
 const supabaseUrl = 'https://qzejybxmmtfwwrncimra.supabase.co';
 const supabaseKey = 'sb_publishable_bnooAdpWFMMj14Vt-4m7_g_SSnnsXKZ';
-const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+const sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
 
 document.addEventListener('DOMContentLoaded', async () => {
 
@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const statusText = document.getElementById('sb-status');
 
     try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const { data: { user } } = await sbClient.auth.getUser();
         if (user) {
             statusText.textContent = "Синхронизация включена";
             statusText.style.display = "block";
@@ -27,9 +27,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     loginBtn.addEventListener('click', async () => {
         try {
-            const { data: { user } } = await supabase.auth.getUser();
+            const { data: { user } } = await sbClient.auth.getUser();
             if (user) {
-                await supabase.auth.signOut();
+                await sbClient.auth.signOut();
                 window.location.reload();
                 return;
             }
@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!email) return alert("Введите Email");
             
             loginBtn.textContent = "...";
-            const { error } = await supabase.auth.signInWithOtp({ email });
+            const { error } = await sbClient.auth.signInWithOtp({ email });
             loginBtn.textContent = "Войти";
             
             if (error) throw error;
@@ -114,7 +114,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const headings = temp.querySelectorAll('h2, h3, h4');
         if (headings.length > 0) {
             const tocContainer = document.createElement('div');
-            // Inline стили для блока содержания, чтобы не трогать style.css
             tocContainer.style.cssText = "background: var(--bg-sidebar); padding: 16px 20px; border-radius: 8px; margin-bottom: 32px; border: 1px solid var(--rule-light); font-size: 14px;";
             tocContainer.innerHTML = '<strong style="display:block; margin-bottom:10px; font-size:14px; color:var(--ink-main); text-transform:uppercase;">Содержание раздела:</strong>';
             
