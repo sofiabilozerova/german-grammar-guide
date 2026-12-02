@@ -1,5 +1,4 @@
-
-// Безопасная работа с localStorage
+// Автоматическое сохранение в память браузера
 const storage = {
   get(key, fallback) {
     try {
@@ -14,11 +13,97 @@ const storage = {
 
 let bookmarks = storage.get('tagil_bookmarks', []);
 let userNotes = storage.get('tagil_notes', {});
-let loadedParts = []; // [{ num: 1, title: '...', html: '...' }]
+let loadedParts = [];
 let currentPartIdx = 0;
 let showOnlyBookmarks = false;
 
-// Автоматическая загрузка всех файлов texts/1.md, 2.md, 3.md...
+// Встроенный надёжный парсер Markdown -> HTML
+function parseMarkdownToHtml(mdText) {
+  let clean = mdText.replace(/^```[a-z]*\s*\n/i, '').replace(/\n```\s*$/i, '');
+  const lines = clean.split('\n');
+  let html = '';
+  let inList = false;
+  let inTable = false;
+  let tableRows = [];
+
+  const formatInline = (str) => {
+    return str
+      .replace(/\*\*(.+?)\*\*/g, (_, content) => {
+        if (/^der\s/i.test(content)) return `<strong class="de-term">${content.replace(/^(der)\b/i, '<span class="hl-der">$1</span>')}</strong>`;
+        if (/^die\s/i.test(content)) return `<strong class="de-term">${content.replace(/^(die)\b/i, '<span class="hl-die">$1</span>')}</strong>`;
+        if (/^das\s/i.test(content)) return `<strong class="de-term">${content.replace(/^(das)\b/i, '<span class="hl-das">$1</span>')}</strong>`;
+        if (/^(ein|eine|einen|einem|einer|eines)\s/i.test(content)) return `<strong class="de-term">${content.replace(/^(ein[a-z]*)\b/i, '<span class="hl-amb">$1</span>')}</strong>`;
+        return `<strong class="de-term">${content}</strong>`;
+      })
+      .replace(/\*([^*]+)\*/g, '$1');
+  };
+
+  const flushTable = () => {
+    if (!inTable || tableRows.length === 0) return;
+    html += '<div class="table-container"><table>';
+    tableRows.forEach((row, idx) => {
+      if (/^\|?[\s\-:|]+\|?$/.test(row)) return;
+      const cells = row.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+      const tag = idx === 0 ? 'th' : 'td';
+      html += '<tr>' + cells.map(c => `<${tag}>${formatInline(c)}</${tag}>`).join('') + '</tr>';
+    });
+    html += '</table></div>';
+    tableRows = [];
+    inTable = false;
+  };
+
+  const flushList = () => {
+    if (inList) { html += '</ul>'; inList = false; }
+  };
+
+  for (let rawLine of lines) {
+    const line = rawLine.trim();
+
+    if (!line) {
+      flushTable();
+      flushList();
+      continue;
+    }
+
+    if (line.startsWith('|') && line.endsWith('|')) {
+      flushList();
+      inTable = true;
+      tableRows.push(line);
+      continue;
+    } else {
+      flushTable();
+    }
+
+    if (line.startsWith('### ')) {
+      flushList();
+      html += `<h3>${formatInline(line.slice(4))}</h3>`;
+    } else if (line.startsWith('## ')) {
+      flushList();
+      html += `<h2>${formatInline(line.slice(3))}</h2>`;
+    } else if (line.startsWith('# ')) {
+      flushList();
+      html += `<h1>${formatInline(line.slice(2))}</h1>`;
+    } else if (line.startsWith('>')) {
+      flushList();
+      const content = line.replace(/^>\s*/, '');
+      const isMain = content.includes('Главное правило');
+      html += `<div class="exception-box ${isMain ? 'main-rule' : ''}">${formatInline(content)}</div>`;
+    } else if (/^[-*•]\s+/.test(line) || /^\d+\.\s+/.test(line)) {
+      if (!inList) { html += '<ul>'; inList = true; }
+      const itemText = line.replace(/^([-*•]|\d+\.)\s+/, '');
+      html += `<li>${formatInline(itemText)}</li>`;
+    } else {
+      flushList();
+      html += `<p>${formatInline(line)}</p>`;
+    }
+  }
+
+  flushTable();
+  flushList();
+  return html;
+}
+
+// Загрузка всех файлов texts/1.md, 2.md, 3.md...
 async function loadAllMarkdownFiles() {
   const statusEl = document.getElementById('status-banner');
   let num = 1;
@@ -43,89 +128,66 @@ async function loadAllMarkdownFiles() {
   handleHashOnLoad();
 }
 
-// Подсветка артиклей der/die/das и оформление блоков
-function enhanceHtml(rawHtml, partNum) {
+// Сборка двухколоночной сетки со сносками и заметками
+function buildRuleBlocks(rawHtml, partNum) {
   const temp = document.createElement('div');
   temp.innerHTML = rawHtml;
 
-  // Оборачиваем таблицы
-  temp.querySelectorAll('table').forEach(tbl => {
-    const wrap = document.createElement('div');
-    wrap.className = 'table-container';
-    tbl.parentNode.insertBefore(wrap, tbl);
-    wrap.appendChild(tbl);
-  });
-
-  // Стилизуем цитаты (Главное правило / Исключения)
-  temp.querySelectorAll('blockquote').forEach(bq => {
-    const box = document.createElement('div');
-    const txt = bq.innerText;
-    box.className = txt.includes('Главное правило') ? 'exception-box main-rule' : 'exception-box';
-    box.innerHTML = bq.innerHTML;
-    bq.parentNode.replaceChild(box, bq);
-  });
-
-  // Подсветка родов (der / die / das / ein) в жирных немецких словах
-  temp.querySelectorAll('strong').forEach(el => {
-    const t = el.textContent.trim();
-    if (/^der\s/i.test(t)) el.innerHTML = t.replace(/^(der)\b/i, '<span class="hl-der">$1</span>');
-    else if (/^die\s/i.test(t)) el.innerHTML = t.replace(/^(die)\b/i, '<span class="hl-die">$1</span>');
-    else if (/^das\s/i.test(t)) el.innerHTML = t.replace(/^(das)\b/i, '<span class="hl-das">$1</span>');
-    else if (/^(ein|eine|einen|einem|einer|eines)\s/i.test(t)) {
-      el.innerHTML = t.replace(/^(ein[a-z]*)\b/i, '<span class="hl-amb">$1</span>');
-    }
-    el.classList.add('de-term');
-  });
-
-  // Разбиваем на двухколоночные блоки .rule-block по заголовкам h2 / h3
   const container = document.createElement('div');
   let currentBlock = null;
   let ruleCounter = 0;
 
+  const createBlock = (titleHtml) => {
+    ruleCounter++;
+    const ruleId = `p${partNum}-r${ruleCounter}`;
+    const section = document.createElement('section');
+    section.className = 'rule-block';
+    section.id = ruleId;
+
+    const mainCol = document.createElement('div');
+    mainCol.className = 'rule-main';
+
+    const heading = document.createElement('h2');
+    const isBm = bookmarks.includes(ruleId);
+    heading.innerHTML = `
+      <button class="bm-toggle ${isBm ? 'active' : ''}" data-id="${ruleId}" title="В закладки">⚑</button>
+      <span class="rule-num" data-hash="#${ruleId}" title="Скопировать ссылку">#${partNum}.${ruleCounter}</span>
+      <span>${titleHtml}</span>
+    `;
+    mainCol.appendChild(heading);
+
+    const asideCol = document.createElement('aside');
+    asideCol.className = 'rule-aside';
+    asideCol.innerHTML = renderUserNoteSlot(ruleId);
+
+    section.appendChild(mainCol);
+    section.appendChild(asideCol);
+    container.appendChild(section);
+    return section;
+  };
+
   Array.from(temp.childNodes).forEach(node => {
-    if (node.nodeType === 1 && node.tagName === 'H1') {
+    if (node.nodeType !== 1) return;
+
+    if (node.tagName === 'H1') {
       const h1 = document.createElement('h1');
       h1.className = 'chapter-header';
-      h1.textContent = node.textContent;
+      h1.innerHTML = node.innerHTML;
       container.appendChild(h1);
       currentBlock = null;
-    } else if (node.nodeType === 1 && (node.tagName === 'H2' || node.tagName === 'H3')) {
-      ruleCounter++;
-      const ruleId = `p${partNum}-r${ruleCounter}`;
-      currentBlock = document.createElement('section');
-      currentBlock.className = 'rule-block';
-      currentBlock.id = ruleId;
-
-      const mainCol = document.createElement('div');
-      mainCol.className = 'rule-main';
-
-      const heading = document.createElement('h2');
-      const isBm = bookmarks.includes(ruleId);
-      heading.innerHTML = `
-        <button class="bm-toggle ${isBm ? 'active' : ''}" data-id="${ruleId}" title="В закладки">⚑</button>
-        <span class="rule-num" data-hash="#${ruleId}" title="Скопировать ссылку">#${partNum}.${ruleCounter}</span>
-        <span>${node.textContent}</span>
-      `;
-      mainCol.appendChild(heading);
-
-      const asideCol = document.createElement('aside');
-      asideCol.className = 'rule-aside';
-      asideCol.innerHTML = renderUserNoteSlot(ruleId);
-
-      currentBlock.appendChild(mainCol);
-      currentBlock.appendChild(asideCol);
-      container.appendChild(currentBlock);
-    } else if (currentBlock) {
-      // Если это блок исключения/важного — дублируем короткую сноску на поля
-      if (node.nodeType === 1 && node.classList.contains('exception-box') && !node.classList.contains('main-rule')) {
+    } else if (node.tagName === 'H2' || node.tagName === 'H3') {
+      currentBlock = createBlock(node.innerHTML);
+    } else {
+      if (!currentBlock) {
+        currentBlock = createBlock(`Раздел ${partNum}`);
+      }
+      if (node.classList.contains('exception-box') && !node.classList.contains('main-rule')) {
         const sidenote = document.createElement('div');
         sidenote.className = 'sidenote';
-        sidenote.innerHTML = `<span class="sidenote-title">На полях • Исключение</span>${node.innerText.slice(0, 140)}...`;
+        sidenote.innerHTML = `<span class="sidenote-title">На полях • Важно</span>${node.innerText.slice(0, 150)}...`;
         currentBlock.querySelector('.rule-aside').prepend(sidenote);
       }
       currentBlock.querySelector('.rule-main').appendChild(node.cloneNode(true));
-    } else if (node.nodeType === 1) {
-      container.appendChild(node.cloneNode(true));
     }
   });
 
@@ -154,16 +216,15 @@ function buildTOC() {
   tree.innerHTML = '';
 
   loadedParts.forEach((part, idx) => {
-    const html = marked.parse(part.raw);
+    const html = parseMarkdownToHtml(part.raw);
     const tmp = document.createElement('div');
     tmp.innerHTML = html;
 
     const firstH1 = tmp.querySelector('h1, h2');
-    const branchTitle = firstH1 ? firstH1.textContent : `Раздел ${part.num}`;
+    const branchTitle = firstH1 ? firstH1.textContent : `Часть ${part.num}`;
 
     const branch = document.createElement('div');
     branch.className = `toc-branch ${idx === currentPartIdx ? 'open' : ''}`;
-    branch.dataset.partIdx = idx;
 
     const headings = Array.from(tmp.querySelectorAll('h2, h3'));
     let hasBmInBranch = false;
@@ -175,7 +236,6 @@ function buildTOC() {
       const ruleId = `p${part.num}-r${hIdx + 1}`;
       const isBm = bookmarks.includes(ruleId);
       if (isBm) hasBmInBranch = true;
-
       if (showOnlyBookmarks && !isBm) return;
 
       const link = document.createElement('a');
@@ -223,10 +283,10 @@ function renderPart(idx) {
   const part = loadedParts[idx];
   const area = document.getElementById('content-area');
 
-  const rawHtml = marked.parse(part.raw);
-  area.innerHTML = enhanceHtml(rawHtml, part.num);
+  const parsedHtml = parseMarkdownToHtml(part.raw);
+  area.innerHTML = buildRuleBlocks(parsedHtml, part.num);
 
-  document.getElementById('part-indicator').textContent = `Файл ${part.num} из ${loadedParts.length}`;
+  document.getElementById('part-indicator').textContent = `Часть ${part.num} из ${loadedParts.length}`;
   document.getElementById('prev-part').disabled = idx === 0;
   document.getElementById('next-part').disabled = idx === loadedParts.length - 1;
 
@@ -237,9 +297,8 @@ function renderPart(idx) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// Делегирование кликов в контенте (закладки, заметки, режим проверки, копирование ссылки)
+// Клики внутри контента (закладки, заметки, режим проверки, ссылки)
 document.getElementById('content-area').addEventListener('click', e => {
-  // Закладка
   if (e.target.classList.contains('bm-toggle')) {
     const id = e.target.dataset.id;
     if (bookmarks.includes(id)) bookmarks = bookmarks.filter(b => b !== id);
@@ -249,7 +308,6 @@ document.getElementById('content-area').addEventListener('click', e => {
     buildTOC();
   }
 
-  // Копирование ссылки по клику на номер правила
   if (e.target.classList.contains('rule-num')) {
     const hash = e.target.dataset.hash;
     history.replaceState(null, '', hash);
@@ -259,14 +317,12 @@ document.getElementById('content-area').addEventListener('click', e => {
     setTimeout(() => e.target.textContent = orig, 1000);
   }
 
-  // Снятие блюра в режиме проверки
   if (document.body.classList.contains('quiz-mode')) {
     if (e.target.matches('.hl-der, .hl-die, .hl-das, .hl-amb')) {
       e.target.classList.toggle('revealed');
     }
   }
 
-  // Открытие редактора личной заметки
   if (e.target.classList.contains('edit-note-trigger')) {
     const slot = e.target.closest('.user-note-slot');
     const id = slot.dataset.noteId;
@@ -311,13 +367,11 @@ searchInput.addEventListener('input', () => {
     return;
   }
 
-  // Ищем совпадение в загруженных частях
   const foundIdx = loadedParts.findIndex(p => p.raw.toLowerCase().includes(q));
   if (foundIdx !== -1 && foundIdx !== currentPartIdx) {
     renderPart(foundIdx);
   }
 
-  // Подсвечиваем совпадения на текущей странице
   const area = document.getElementById('content-area');
   area.querySelectorAll('.rule-main p, .rule-main li, .rule-main td, .rule-main h2').forEach(el => {
     const text = el.innerHTML.replace(/<\/?mark>/g, '');
@@ -346,34 +400,6 @@ document.getElementById('filter-bookmarks').onclick = function() {
 document.getElementById('toggle-quiz').onclick = function() {
   document.body.classList.toggle('quiz-mode');
   this.classList.toggle('active');
-};
-
-// Экспорт / Импорт JSON
-document.getElementById('export-data').onclick = () => {
-  const data = JSON.stringify({ bookmarks, userNotes }, null, 2);
-  const blob = new Blob([data], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'german_conspect_backup.json';
-  a.click();
-};
-
-document.getElementById('import-data').onchange = e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    try {
-      const parsed = JSON.parse(ev.target.result);
-      if (parsed.bookmarks) bookmarks = parsed.bookmarks;
-      if (parsed.userNotes) userNotes = parsed.userNotes;
-      storage.set('tagil_bookmarks', bookmarks);
-      storage.set('tagil_notes', userNotes);
-      buildTOC();
-      renderPart(currentPartIdx);
-    } catch (err) { alert('Ошибка чтения файла резервной копии.'); }
-  };
-  reader.readAsText(file);
 };
 
 // Переключение страниц и горячие клавиши
