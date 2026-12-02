@@ -58,7 +58,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             loginBtn.textContent = "...";
             const { error } = await sbClient.auth.signInWithOtp({ 
                 email,
-                // Явно указываем редирект, чтобы письмо возвращало на нужный сайт
                 options: { emailRedirectTo: 'https://github.io' }
             });
             loginBtn.textContent = "Войти";
@@ -102,219 +101,64 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
 
-    // --- ПАРСЕР И ЗАГРУЗКА MARKDOWN ---
+    // --- ЗАГРУЗКА ГОТОВОГО HTML ---
     const mainContent = document.getElementById('main-content');
 
-    async function loadMarkdown(filePath) {
+    async function loadHtmlFragment(filePath) {
         mainContent.innerHTML = '<div style="padding:40px; color:var(--ink-muted);">Загрузка контента...</div>';
         try {
             const response = await fetch(filePath);
             if (!response.ok) throw new Error(`HTTP Error ${response.status} (Файл ${filePath} не найден)`);
-            const mdText = await response.text();
-            renderMarkdown(mdText);
+            const htmlText = await response.text();
+            
+            // Вставляем готовый HTML
+            mainContent.innerHTML = htmlText;
+            
+            // Оживляем интерактив в загруженном контенте
             bindInPageInteractions();
             updateNavigationFooter();
+            
         } catch (e) {
-            mainContent.innerHTML = `<div style="padding: 24px; background: #FCE7F3; color: #BE185D; border: 1px solid #BE185D; border-radius: 8px; margin: 40px;"><strong>Ошибка:</strong><br>${e.message}</div>`;
-        }
-    }
-
-    function renderMarkdown(mdText) {
-        const rawHtml = marked.parse(mdText);
-        const temp = document.createElement('div');
-        temp.innerHTML = rawHtml;
-
-        const newMain = document.createElement('div');
-        
-        // 1. Оформляем заголовок H1
-        const h1 = temp.querySelector('h1');
-        const headerWrap = document.createElement('header');
-        headerWrap.className = 'chapter-header';
-        
-        if (h1) {
-            headerWrap.appendChild(h1);
-            const nextEl = h1.nextElementSibling;
-            if (nextEl && nextEl.tagName === 'BLOCKQUOTE' && nextEl.textContent.includes('📌 Главное правило:')) {
-                const lead = document.createElement('p');
-                lead.className = 'chapter-lead';
-                lead.innerHTML = nextEl.innerHTML.replace(/📌 Главное правило:\s*/, '<strong>Главное правило:</strong> ');
-                nextEl.replaceWith(lead);
-                headerWrap.appendChild(lead);
-            }
-        }
-        newMain.appendChild(headerWrap);
-
-        // 2. Генератор оглавления
-        const headings = temp.querySelectorAll('h2, h3, h4');
-        if (headings.length > 0) {
-            const tocContainer = document.createElement('div');
-            tocContainer.className = 'toc-in-page';
-            tocContainer.innerHTML = '<strong style="display:block; margin-bottom:10px; font-size:14px; color:var(--ink-main); text-transform:uppercase;">Содержание раздела:</strong>';
-            const tocList = document.createElement('ul');
-            tocList.style.cssText = "list-style: none; margin: 0; padding: 0;";
-
-            headings.forEach((h, index) => {
-                if (h.tagName === 'H1') return;
-                
-                // Создаем уникальный ID на основе номера правила (напр. "1.1.1.")
-                let match = h.textContent.match(/^([\d\.\(\)]+)/);
-                let ruleId = match ? 'rule-' + match[1].replace(/[^0-9]/g, '-') : 'rule-' + index;
-                h.id = ruleId + '-h'; 
-
-                const li = document.createElement('li');
-                li.style.marginBottom = '6px';
-                const indent = h.tagName === 'H3' ? '16px' : (h.tagName === 'H4' ? '32px' : '0px');
-                li.style.marginLeft = indent;
-                li.innerHTML = `<a href="#${h.id}" style="color: var(--accent-blue); text-decoration: none; font-weight: 500;">${h.textContent}</a>`;
-                tocList.appendChild(li);
-            });
-            tocContainer.appendChild(tocList);
-            headerWrap.appendChild(tocContainer);
-        }
-
-        // 3. Разбивка на Rule Blocks (Двухколоночная сетка)
-        let currentBlock = null;
-        let currentContent = null;
-        let currentMargin = null;
-        let isFirstRule = true;
-
-        Array.from(temp.children).forEach(el => {
-            if (el.tagName === 'H1' || el.classList.contains('chapter-lead')) return;
-
-            if (['H2', 'H3', 'H4'].includes(el.tagName)) {
-                currentBlock = document.createElement('div');
-                currentBlock.className = 'rule-block';
-                currentContent = document.createElement('div');
-                currentContent.className = 'rule-content';
-                currentMargin = document.createElement('div');
-                currentMargin.className = 'margin-col';
-
-                // Добавляем закладку (⚑) перед текстом заголовка
-                const ruleId = el.id.replace('-h', '');
-                currentBlock.id = ruleId;
-                
-                const bmBtn = document.createElement('button');
-                bmBtn.className = 'bm-toggle' + (userBookmarks.includes(ruleId) ? ' active' : '');
-                bmBtn.dataset.bm = ruleId;
-                bmBtn.innerHTML = '⚑';
-                bmBtn.title = "В закладки";
-                el.prepend(bmBtn);
-
-                // Слот для личной заметки
-                let noteHtml = `<div class="user-note-slot" data-note-id="${ruleId}">`;
-                if (userNotes[ruleId]) {
-                    noteHtml += `<div class="saved-note-text">${userNotes[ruleId]}</div>
-                                 <button class="add-note-btn">✎ Редактировать</button>`;
-                } else {
-                    noteHtml += `<button class="add-note-btn">+ Добавить заметку</button>`;
-                }
-                noteHtml += `
-                    <div class="note-editor" style="display:none; margin-top:8px;">
-                        <textarea class="user-note-textarea" placeholder="Ваша заметка...">${userNotes[ruleId] || ''}</textarea>
-                        <button class="save-note-btn">Сохранить</button>
-                    </div>
+            mainContent.innerHTML = `
+                <div style="padding: 24px; background: #FCE7F3; color: #BE185D; border: 1px solid #BE185D; border-radius: 8px; margin: 40px; font-size: 15px;">
+                    <strong>Ошибка загрузки файла:</strong><br>${e.message}<br><br>
+                    1. Убедись, что файл <code>${filePath}</code> существует.<br>
+                    2. Если ты открыла сайт локально (file:///), браузер блокирует загрузку файлов. Запусти сайт через Live Server в VS Code или залей на GitHub Pages.
                 </div>`;
-                
-                // Демо-блок самопроверки для первого правила на странице
-                if (isFirstRule) {
-                    noteHtml = `
-                        <div class="sidenote">
-                            <span class="sidenote-title">Самопроверка (кликни)</span>
-                            Неопределённый артикль во мн. числе? <br>
-                            Ответ: <span class="spoiler">Нулевой артикль</span>
-                        </div>
-                    ` + noteHtml;
-                    isFirstRule = false;
-                }
-
-                currentMargin.innerHTML = noteHtml;
-                currentBlock.appendChild(currentContent);
-                currentBlock.appendChild(currentMargin);
-                newMain.appendChild(currentBlock);
-                currentContent.appendChild(el);
-            } else {
-                if (currentContent) currentContent.appendChild(el);
-                else newMain.appendChild(el);
-            }
-        });
-
-        // 4. Плашки исключений
-        newMain.querySelectorAll('blockquote').forEach(bq => {
-            if (bq.textContent.includes('⚠️ Важно') || bq.textContent.includes('Исключения:')) {
-                const exc = document.createElement('div');
-                exc.className = 'exception-box';
-                let text = bq.innerHTML.replace(/.*?Исключения:\s*/, '').replace(/⚠️ Важно \/ Исключения:/, '');
-                exc.innerHTML = `<span class="exception-label">Но:</span> ${text}`;
-                bq.replaceWith(exc);
-            }
-        });
-
-        // 5. Двухколоночные примеры
-        newMain.querySelectorAll('ul, ol').forEach(list => {
-            let hasExamples = false;
-            Array.from(list.children).forEach(li => {
-                if (li.textContent.includes(' — ') && li.querySelector('strong')) hasExamples = true;
-            });
-
-            if (hasExamples) {
-                const card = document.createElement('div');
-                card.className = 'examples-card';
-                Array.from(list.children).forEach(li => {
-                    const parts = li.innerHTML.split(' — ');
-                    if (parts.length >= 2) {
-                        const row = document.createElement('div');
-                        row.className = 'ex-row';
-                        row.innerHTML = `<span class="de-phrase">${parts[0]}</span><span class="ru-trans">${parts.slice(1).join(' — ')}</span>`;
-                        card.appendChild(row);
-                    } else {
-                        card.appendChild(li);
-                    }
-                });
-                list.replaceWith(card);
-            }
-        });
-
-        // Неразрывные пробелы для тире в таблицах
-        newMain.querySelectorAll('table').forEach(table => {
-            table.classList.add('grammar-table');
-            table.querySelectorAll('td').forEach(td => {
-                td.innerHTML = td.innerHTML.replace(/ — /g, '&nbsp;&mdash;&nbsp;');
-            });
-        });
-
-        // Цветовые маркеры артиклей
-        const genderMap = {
-            'der': 'hl-der', 'des': 'hl-der', 'dem': 'hl-der', 'den': 'hl-der',
-            'die': 'hl-die', 'das': 'hl-das',
-            'ein': 'hl-amb', 'eine': 'hl-amb', 'einem': 'hl-amb', 'einen': 'hl-amb', 'einer': 'hl-amb', 'eines': 'hl-amb'
-        };
-        newMain.querySelectorAll('strong').forEach(el => {
-            const word = el.textContent.trim();
-            if (genderMap[word]) {
-                const span = document.createElement('span');
-                span.className = genderMap[word];
-                span.textContent = word;
-                el.replaceWith(span);
-            }
-        });
-
-        // Нижняя навигация
-        const footer = document.createElement('div');
-        footer.className = 'page-footer';
-        footer.innerHTML = `
-            <button class="nav-btn" id="prev-page-btn" style="visibility:hidden;">← Назад</button>
-            <button class="nav-btn" id="next-page-btn" style="visibility:hidden;">Далее →</button>
-        `;
-        newMain.appendChild(footer);
-
-        mainContent.innerHTML = '';
-        mainContent.appendChild(newMain);
+            console.error(e);
+        }
     }
 
     // --- БИНДИНГ СОБЫТИЙ ВНУТРИ КОНТЕНТА ---
     function bindInPageInteractions() {
-        // Скролл по якорям
-        mainContent.querySelectorAll('.toc-in-page a').forEach(anchor => {
+        // Заполняем слоты для заметок сохраненными данными (если они есть)
+        mainContent.querySelectorAll('.user-note-slot').forEach(slot => {
+            const ruleId = slot.dataset.noteId;
+            const textarea = slot.querySelector('textarea');
+            if (textarea && userNotes[ruleId]) {
+                textarea.value = userNotes[ruleId];
+                
+                // Если верстка уже содержит кнопки (а она содержит, раз это готовый HTML),
+                // обновляем состояние: прячем кнопку "добавить", показываем текст
+                const addBtn = slot.querySelector('.add-note-btn');
+                let savedText = slot.querySelector('.saved-note-text');
+                const editor = slot.querySelector('.note-editor');
+                
+                if (!savedText) {
+                    savedText = document.createElement('div');
+                    savedText.className = 'saved-note-text';
+                    slot.insertBefore(savedText, editor || addBtn);
+                }
+                
+                savedText.textContent = userNotes[ruleId];
+                savedText.style.display = 'block';
+                if (addBtn) addBtn.style.display = 'none';
+                if (editor) editor.style.display = 'none';
+            }
+        });
+
+        // Скролл по якорям (если есть оглавление на странице)
+        mainContent.querySelectorAll('a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function (e) {
                 e.preventDefault();
                 const targetId = this.getAttribute('href').substring(1);
@@ -325,8 +169,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // Закладки (⚑)
         mainContent.querySelectorAll('.bm-toggle').forEach(btn => {
+            const ruleId = btn.dataset.bm;
+            // Восстанавливаем состояние из базы
+            if (userBookmarks.includes(ruleId)) {
+                btn.classList.add('active');
+            }
+
             btn.addEventListener('click', async (e) => {
-                const ruleId = e.target.dataset.bm;
                 if (userBookmarks.includes(ruleId)) {
                     userBookmarks = userBookmarks.filter(id => id !== ruleId);
                     btn.classList.remove('active');
@@ -351,20 +200,24 @@ document.addEventListener('DOMContentLoaded', async () => {
             const editor = slot.querySelector('.note-editor');
             const saveBtn = slot.querySelector('.save-note-btn');
             const textarea = slot.querySelector('textarea');
-            const savedText = slot.querySelector('.saved-note-text');
+            // savedText может создаваться динамически, поэтому ищем при каждом клике
 
             if(addBtn) addBtn.addEventListener('click', () => {
                 editor.style.display = 'block';
                 addBtn.style.display = 'none';
+                const savedText = slot.querySelector('.saved-note-text');
                 if(savedText) savedText.style.display = 'none';
                 textarea.focus();
             });
 
-            if(savedText) savedText.addEventListener('click', () => {
-                editor.style.display = 'block';
-                addBtn.style.display = 'none';
-                savedText.style.display = 'none';
-                textarea.focus();
+            // Делегирование для savedText, так как он может пересоздаваться
+            slot.addEventListener('click', (e) => {
+                if (e.target.classList.contains('saved-note-text')) {
+                    editor.style.display = 'block';
+                    if (addBtn) addBtn.style.display = 'none';
+                    e.target.style.display = 'none';
+                    textarea.focus();
+                }
             });
 
             if(saveBtn) saveBtn.addEventListener('click', async () => {
@@ -389,7 +242,32 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <button class="save-note-btn">Сохранить</button>
                     </div>`;
                 slot.innerHTML = newHtml;
-                bindInPageInteractions(); // Ребиндим события для этого слота
+                // Ребиндить внутренние кнопки (addBtn/saveBtn) придется заново, 
+                // так как мы перезаписали innerHTML. Проще всего вызвать функцию еще раз для этого слота:
+                // Но так как это сложно, лучше использовать изначальный HTML, а не пересоздавать:
+                
+                let savedText = slot.querySelector('.saved-note-text');
+                if (!savedText && text) {
+                     savedText = document.createElement('div');
+                     savedText.className = 'saved-note-text';
+                     slot.insertBefore(savedText, editor);
+                }
+
+                if (text) {
+                     savedText.textContent = text;
+                     savedText.style.display = 'block';
+                     if (addBtn) {
+                         addBtn.textContent = '✎ Редактировать';
+                         addBtn.style.display = 'inline-block';
+                     }
+                } else {
+                     if (savedText) savedText.style.display = 'none';
+                     if (addBtn) {
+                         addBtn.textContent = '+ Добавить заметку';
+                         addBtn.style.display = 'inline-block';
+                     }
+                }
+                editor.style.display = 'none';
             });
         });
     }
@@ -397,11 +275,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function updateBookmarksUI() {
         const countSpan = document.getElementById('bm-count');
         if (countSpan) countSpan.textContent = userBookmarks.length;
-
-        // Восстанавливаем подсветку закладок в левом меню (если правило было добавлено)
-        // Для этого ищем все .tree-leaf и если их data-file соответствует открытому,
-        // мы можем помечать родительский .tree-chapter классом has-bookmark. 
-        // Сейчас упрощенно: обновляем счетчик.
+        // Можно добавить логику для дерева, если нужно
     }
 
     function updateNavigationFooter() {
@@ -415,12 +289,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             prevBtn.style.visibility = 'visible';
             prevBtn.textContent = `← Назад: ${leaves[currentIndex - 1].textContent.split('.')[1] || leaves[currentIndex - 1].textContent}`;
             prevBtn.onclick = () => leaves[currentIndex - 1].click();
+        } else if (prevBtn) {
+            prevBtn.style.visibility = 'hidden';
         }
         
         if (currentIndex < leaves.length - 1 && nextBtn) {
             nextBtn.style.visibility = 'visible';
             nextBtn.textContent = `Далее: ${leaves[currentIndex + 1].textContent.split('.')[1] || leaves[currentIndex + 1].textContent} →`;
             nextBtn.onclick = () => leaves[currentIndex + 1].click();
+        } else if (nextBtn) {
+            nextBtn.style.visibility = 'hidden';
         }
     }
 
@@ -433,12 +311,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             
             const file = leaf.getAttribute('data-file');
             window.scrollTo({ top: 0, behavior: 'auto' });
-            loadMarkdown(file);
+            loadHtmlFragment(file);
         });
     });
 
     const initialFile = document.querySelector('.tree-leaf.active')?.getAttribute('data-file');
-    if (initialFile) loadMarkdown(initialFile);
+    if (initialFile) loadHtmlFragment(initialFile);
 
 
     // --- РЕЖИМ ПРОВЕРКИ ---
