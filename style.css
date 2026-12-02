@@ -1,3 +1,162 @@
+:root {
+  --bg-page: #FAF8F5;
+  --bg-panel: #F2EFE9;
+  --bg-card: #FFFFFF;
+  
+  --text-heading: #181818;
+  --text-main: #2C2C2E;
+  --text-german: #1E40AF;
+  --accent-blue: #2563EB;
+  
+  --der-bg: #E0F2FE; --der-text: #0369A1;
+  --die-bg: #FCE7F3; --die-text: #BE185D;
+  --das-bg: #DCFCE7; --das-text: #15803D;
+  --pl-bg:  #FEF3C7; --pl-text:  #B45309;
+
+  --sidebar-width: 280px;
+  --right-col-width: 260px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  display: flex;
+  min-height: 100vh;
+  line-height: 1.72;
+}
+
+/* Навигация */
+.sidebar {
+  width: var(--sidebar-width);
+  background-color: var(--bg-panel);
+  padding: 24px;
+  position: fixed;
+  height: 100vh;
+  overflow-y: auto;
+  border-right: 1px solid #E5E2DC;
+  z-index: 100;
+}
+
+.logo {
+  font-family: 'Lora', serif;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.toc-tree { margin-top: 32px; font-size: 14.5px; }
+.toc-tree details summary { cursor: pointer; font-weight: 500; outline: none; margin-bottom: 8px;}
+.toc-tree ul { list-style: none; padding-left: 16px; border-left: 1px solid #D5D2CC; margin-left: 6px; }
+.toc-tree li { margin-bottom: 8px; }
+.toc-tree a { color: var(--text-main); text-decoration: none; transition: color 0.2s; }
+.toc-tree a:hover, .toc-tree a.active { color: var(--accent-blue); font-weight: 500; }
+
+/* Основная сетка */
+.main-content {
+  margin-left: var(--sidebar-width);
+  display: flex;
+  flex: 1;
+  padding: 40px;
+  gap: 40px;
+  justify-content: center;
+}
+
+.text-column {
+  width: 100%;
+  max-width: 680px; /* Идеальная ширина для чтения */
+}
+
+.right-column {
+  width: var(--right-col-width);
+  flex-shrink: 0;
+  padding-top: 80px; /* Отступ от верха */
+}
+
+/* Типографика */
+h1, h2, h3 { color: var(--text-heading); margin-bottom: 16px; margin-top: 32px; }
+h1 { font-family: 'Lora', serif; font-size: 32px; }
+p { font-size: 15.5px; margin-bottom: 16px; }
+.de-title { font-size: 0.8em; color: var(--text-german); font-weight: 500; font-family: 'Inter', sans-serif;}
+
+/* Компоненты текста */
+.rule-box {
+  background-color: var(--bg-card);
+  padding: 24px;
+  border-radius: 8px;
+  border: 1px solid #E5E2DC;
+  margin-bottom: 32px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+}
+
+.exception-box {
+  background-color: var(--bg-panel);
+  border-left: 3px solid var(--text-heading);
+  padding: 16px 20px;
+  border-radius: 0 8px 8px 0;
+  margin: 24px 0;
+}
+.exception-badge { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 8px; display: block; }
+
+/* Двухколоночные карточки примеров */
+.examples-card {
+  background: var(--bg-card);
+  border: 1px solid #E5E2DC;
+  border-radius: 8px;
+  margin: 24px 0;
+  overflow: hidden;
+}
+.example-row {
+  display: flex;
+  border-bottom: 1px solid #F0EEEA;
+}
+.example-row:last-child { border-bottom: none; }
+.de-side { flex: 1; padding: 12px 16px; border-right: 1px solid #F0EEEA; }
+.ru-side { flex: 1; padding: 12px 16px; color: #555; }
+
+/* Таблицы */
+.grammar-table { width: 100%; border-collapse: collapse; background: var(--bg-card); border-radius: 8px; overflow: hidden; margin: 24px 0; }
+.grammar-table th { background: var(--bg-panel); text-align: left; padding: 12px; font-weight: 500; font-size: 14px; border: 1px solid #E5E2DC; }
+.grammar-table td { padding: 12px; border: 1px solid #E5E2DC; }
+
+/* Маркеры родов и немецкие слова */
+.de-word { font-weight: 500; color: var(--text-german); padding: 2px 6px; border-radius: 4px; transition: filter 0.3s; cursor: pointer; }
+.gender-der { background-color: var(--der-bg); color: var(--der-text); }
+.gender-die { background-color: var(--die-bg); color: var(--die-text); }
+.gender-das { background-color: var(--das-bg); color: var(--das-text); }
+.gender-pl  { background-color: var(--pl-bg); color: var(--pl-text); }
+
+/* Режим самопроверки */
+body.check-mode .de-word[class*="gender-"] {
+  filter: blur(5px);
+  user-select: none;
+}
+body.check-mode .de-word.revealed { filter: none; }
+
+/* Заметки на полях */
+.sidenote { font-size: 13.5px; color: #666; background: var(--bg-panel); padding: 16px; border-radius: 8px; margin-bottom: 24px; position: relative;}
+.sidenote::before { content: 'i'; position: absolute; left: -8px; top: 16px; width: 16px; height: 16px; background: var(--text-heading); color: #fff; font-family: serif; font-size: 11px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+
+.user-note-box textarea { width: 100%; height: 120px; background: var(--bg-card); border: 1px solid #E5E2DC; border-radius: 6px; padding: 12px; font-family: 'Inter', sans-serif; resize: vertical; margin-top: 8px; font-size: 14px; }
+.user-note-box h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-heading); }
+
+/* Мобильная адаптивность */
+.mobile-menu-toggle, .overlay { display: none; }
+
+@media (max-width: 1100px) {
+  .right-column { display: none; }
+}
+
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); transition: transform 0.3s ease-in-out; }
+  .sidebar.open { transform: translateX(0); }
+  .main-content { margin-left: 0; padding: 24px 16px; }
+  .mobile-menu-toggle { display: block; position: fixed; bottom: 24px; right: 24px; z-index: 101; background: var(--text-heading); color: #fff; border: none; padding: 12px 20px; border-radius: 30px; font-weight: 500; font-size: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .overlay.active { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 99; }
+}
+
 /* --- Стили для новых кнопок авторизации и сохранения --- */
 
 .top-bar {
