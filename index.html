@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deutsche Grammatik — Конспект по Тагилю</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <!-- Парсер Markdown -->
+  <script src="https://jsdelivr.net"></script>
+</head>
+<body>
+
+  <!-- Мобильная шапка -->
+  <header class="mobile-header">
+    <button id="menu-toggle" class="icon-btn">☰ Оглавление</button>
+    <span class="mobile-logo">Grammatik.de</span>
+  </header>
+  <div id="sidebar-overlay" class="overlay"></div>
+
+  <!-- Левое фиксированное боковое меню -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-top">
+      <div class="brand">
+        <span class="logo">Deutsche Grammatik</span>
+        <span class="subtitle">Конспект • И. П. Тагиль</span>
+      </div>
+
+      <div class="search-wrap">
+        <input type="text" id="search-input" placeholder="Поиск по правилам и словам..." autocomplete="off" />
+        <button id="clear-search" class="clear-btn" title="Очистить">×</button>
+      </div>
+
+      <div class="controls-row">
+        <button id="filter-bookmarks" class="ctrl-btn" title="Показать только закладки">
+          ⚑ Закладки (<span id="bookmark-count">0</span>)
+        </button>
+        <button id="toggle-quiz" class="ctrl-btn" title="Скрыть артикли для самопроверки">
+          👁 Проверка
+        </button>
+      </div>
+    </div>
+
+    <!-- Древовидное оглавление -->
+    <nav id="toc-tree" class="toc-tree"></nav>
+
+    <!-- Экспорт / Импорт личных заметок и закладок -->
+    <div class="sidebar-footer">
+      <button id="export-data" class="footer-btn">↓ Сохранить заметки</button>
+      <label class="footer-btn">
+        ↑ Загрузить
+        <input type="file" id="import-data" accept=".json" hidden />
+      </label>
+    </div>
+  </aside>
+
+  <!-- Основное полотно справа -->
+  <main class="main-content">
+    <div id="status-banner" class="status-banner">Загрузка конспекта...</div>
+    <div id="content-area" class="content-area"></div>
+
+    <!-- Навигация по частям -->
+    <div class="page-nav">
+      <button id="prev-part" class="nav-arrow-btn">← Предыдущая часть</button>
+      <span id="part-indicator" class="part-indicator">Часть 1</span>
+      <button id="next-part" class="nav-arrow-btn">Следующая часть →</button>
+    </div>
+  </main>
+
+  <button id="scroll-top" class="scroll-top" title="Наверх">↑ Наверх</button>
+
+  <script src="app.js"></script>
+</body>
+</html>
