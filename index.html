@@ -21,6 +21,17 @@
     <div class="logo-area">
       <span class="logo">Grammatik</span>
     </div>
+    
+    <!-- Блок авторизации Supabase перенесен в сайдбар для наглядности -->
+    <div class="auth-box" id="authBox">
+        <p class="auth-title">Синхронизация заметок</p>
+        <div class="auth-inputs">
+            <input type="email" id="emailInput" placeholder="Ваш Email для входа">
+            <button id="loginBtn">Войти</button>
+        </div>
+        <p class="auth-status" id="authStatus">Вы работаете оффлайн</p>
+    </div>
+
     <nav class="toc-tree">
       <details open>
         <summary>Часть I. Морфология</summary>
@@ -47,12 +58,6 @@
         <span class="slider"></span>
         <span class="label-text">👁 Проверка (скрыть артикли)</span>
       </label>
-
-      <!-- Блок авторизации Supabase -->
-      <div class="auth-box">
-        <input type="email" id="emailInput" placeholder="Ваш Email">
-        <button id="loginBtn">Войти</button>
-      </div>
     </div>
 
     <!-- Текстовая колонка -->
