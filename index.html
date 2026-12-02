@@ -1,228 +1,112 @@
-<header class="chapter-header">
-  <div class="chapter-kicker">Часть I · Раздел 1.1 · Стр. 5–6</div>
-  <h1>Артикль (der Artikel)</h1>
-  <p class="chapter-lead">Служебное слово, сопровождающее существительное и выражающее его грамматический род, число, падеж и категорию определённости.</p>
-</header>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grammatik — Полный справочник немецкой грамматики</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://jsdelivr.net"></script>
+</head>
+<body>
 
-<div class="toc-in-page">
-  <strong style="display:block; margin-bottom:10px; font-size:14px; color:var(--ink-main); text-transform:uppercase;">Содержание раздела:</strong>
-  <ul style="list-style: none; margin: 0; padding: 0;">
-    <li style="margin-bottom: 6px; margin-left: 0px;"><a href="#rule-1-1-1" style="color: var(--accent-blue); text-decoration: none; font-weight: 500;">1.1.1. Функция артикля</a></li>
-    <li style="margin-bottom: 6px; margin-left: 0px;"><a href="#rule-1-1-2" style="color: var(--accent-blue); text-decoration: none; font-weight: 500;">1.1.2. Склонение артикля</a></li>
-    <li style="margin-bottom: 6px; margin-left: 0px;"><a href="#rule-1-1-3-1" style="color: var(--accent-blue); text-decoration: none; font-weight: 500;">1.1.3(1). Определённый артикль</a></li>
-    <li style="margin-bottom: 6px; margin-left: 0px;"><a href="#rule-1-1-3-2" style="color: var(--accent-blue); text-decoration: none; font-weight: 500;">1.1.3(2). Неопределённый артикль</a></li>
-    <li style="margin-bottom: 6px; margin-left: 0px;"><a href="#rule-1-1-3-3" style="color: var(--accent-blue); text-decoration: none; font-weight: 500;">1.1.3(3). Нулевой артикль</a></li>
-  </ul>
-</div>
-
-<div class="rule-block" id="rule-1-1-1">
-  <div class="rule-content">
-    <h2>
-      <button class="bm-toggle" data-bm="rule-1-1-1" title="В закладки">⚑</button>
-      <span><span class="rule-num">1.1.1.</span> Функция артикля</span>
-    </h2>
-    <p>Артикль выполняет две функции: выражает грамматические категории существительного и передаёт значение определённости и неопределённости.</p>
-    
-    <table class="grammar-table">
-      <thead>
-        <tr><th>Категория</th><th>Значение</th><th>Пример</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Род</strong></td>
-          <td>мужской (maskulin)<br>женский (feminin)<br>средний (neutral)</td>
-          <td><span class="hl-der">der</span> Sohn — сын<br><span class="hl-die">die</span> Mutter — мать<br><span class="hl-das">das</span> Fenster — окно</td>
-        </tr>
-        <tr>
-          <td><strong>Число</strong></td>
-          <td>единственное<br>множественное</td>
-          <td><span class="hl-der">der</span> Tisch — стол<br><span class="hl-amb">die</span> Tische — столы</td>
-        </tr>
-        <tr>
-          <td><strong>Падеж</strong></td>
-          <td>Nominativ / Genitiv / Dativ / Akkusativ</td>
-          <td><span class="hl-der">der / des / dem / den</span> Tisch</td>
-        </tr>
-      </tbody>
-    </table>
+  <!-- Мобильная шапка -->
+  <div class="mobile-topbar">
+    <span class="brand-title">Grammatik</span>
+    <button class="mobile-menu-btn" id="mobile-menu-toggle">☰ Оглавление</button>
   </div>
-  <div class="margin-col">
-    <div class="user-note-slot" data-note-id="rule-1-1-1">
-      <button class="add-note-btn">+ Добавить заметку</button>
-      <div class="note-editor" style="display:none; margin-top:8px;">
-          <textarea class="user-note-textarea" placeholder="Ваша заметка..."></textarea>
-          <button class="save-note-btn">Сохранить</button>
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <!-- Левое боковое меню -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-sticky-top">
+      <div class="brand-header">
+        <span class="brand-title">Grammatik</span>
+        <span class="brand-badge">Онлайн-свод</span>
       </div>
-    </div>
-  </div>
-</div>
 
-<div class="rule-block" id="rule-1-1-2">
-  <div class="rule-content">
-    <h2>
-      <button class="bm-toggle" data-bm="rule-1-1-2" title="В закладки">⚑</button>
-      <span><span class="rule-num">1.1.2.</span> Склонение артикля</span>
-    </h2>
-    <table class="grammar-table">
-      <thead>
-        <tr>
-          <th>Падеж</th>
-          <th>Мужской (m)</th>
-          <th>Женский (f)</th>
-          <th>Средний (n)</th>
-          <th>Множ. число</th>
-          <th>Неопр. (m/f/n)</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td><strong>Nominativ</strong></td><td><span class="hl-der">der</span></td><td><span class="hl-die">die</span></td><td><span class="hl-das">das</span></td><td>die</td><td>ein / eine / ein</td></tr>
-        <tr><td><strong>Genitiv</strong></td><td><span class="hl-der">des</span></td><td><span class="hl-die">der</span></td><td><span class="hl-das">des</span></td><td>der</td><td>eines / einer / eines</td></tr>
-        <tr><td><strong>Dativ</strong></td><td><span class="hl-der">dem</span></td><td><span class="hl-die">der</span></td><td><span class="hl-das">dem</span></td><td>den</td><td>einem / einer / einem</td></tr>
-        <tr><td><strong>Akkusativ</strong></td><td><span class="hl-der">den</span></td><td><span class="hl-die">die</span></td><td><span class="hl-das">das</span></td><td>die</td><td>einen / eine / ein</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <div class="margin-col">
-    <div class="sidenote">
-      <span class="sidenote-title">Самопроверка (кликни)</span>
-      Почему у неопределённого артикля нет формы множественного числа?<br>
-      Ответ: <span class="spoiler">Он развился из числительного «один» (ein).</span>
-    </div>
-    <div class="user-note-slot" data-note-id="rule-1-1-2">
-      <button class="add-note-btn">+ Добавить заметку</button>
-      <div class="note-editor" style="display:none; margin-top:8px;">
-          <textarea class="user-note-textarea" placeholder="Ваша заметка..."></textarea>
-          <button class="save-note-btn">Сохранить</button>
+      <!-- Вход через Supabase -->
+      <div class="auth-mini">
+        <input type="email" id="sb-email" placeholder="Email для облака" />
+        <button id="sb-login">Войти</button>
       </div>
-    </div>
-  </div>
-</div>
+      <div class="auth-status" id="sb-status"></div>
 
-<div class="rule-block" id="rule-1-1-3-1">
-  <div class="rule-content">
-    <h2>
-      <button class="bm-toggle" data-bm="rule-1-1-3-1" title="В закладки">⚑</button>
-      <span><span class="rule-num">1.1.3(1).</span> Определённый артикль</span>
-    </h2>
-    <p>Указывает на то, что предмет известен, уникален, однозначно идентифицирован контекстом или ситуацией.</p>
-    
-    <h3>Контекст и определение</h3>
-    <div class="examples-card">
-      <div class="ex-row">
-        <span class="de-phrase">Peter liest ein Buch. <span class="hl-das">Das</span> Buch hat er geschenkt bekommen.</span>
-        <span class="ru-trans">Петер читает книгу. Книгу он получил в подарок.</span>
+      <!-- Поиск -->
+      <div class="search-wrap">
+        <input type="text" class="search-input" id="search-input" placeholder="Поиск по правилам..." autocomplete="off" />
+        <button class="search-clear" id="search-clear">×</button>
       </div>
-      <div class="ex-row">
-        <span class="de-phrase"><span class="hl-das">Das</span> Haus rechts gehört mir.</span>
-        <span class="ru-trans">Дом справа принадлежит мне.</span>
+
+      <!-- Кнопки управления -->
+      <div class="tools-row">
+        <button class="tool-btn" id="btn-bookmarks">⚑ Закладки (<span id="bm-count">0</span>)</button>
+        <button class="tool-btn" id="btn-quiz-mode">👁 Проверка</button>
       </div>
     </div>
 
-    <h3>Единственность в своём роде</h3>
-    <ul class="clean-list">
-      <li>
-        <span class="item-lead">Астрономия и география:</span>
-        <span class="sub-ex"><span class="hl-der">der</span> Himmel, <span class="hl-die">die</span> Sonne, <span class="hl-die">die</span> Alpen, <span class="hl-das">das</span> Mittelmeer.</span>
-      </li>
-      <li>
-        <span class="item-lead">Названия государств женского рода и во мн. числе:</span>
-        <span class="sub-ex"><span class="hl-die">die</span> Schweiz, <span class="hl-die">die</span> Türkei, <span class="hl-amb">die</span> USA.</span>
-      </li>
-    </ul>
+    <!-- Дерево оглавления -->
+    <div class="sidebar-scroll">
+      <div class="part-title">Часть I. Морфология (1–7)</div>
 
-    <div class="exception-box">
-      <span class="exception-label">Примечание:</span> Без артикля употребляются города и страны среднего рода: <span class="de-word">Berlin, Spanien</span>. Но при наличии определения артикль возвращается: <span class="de-word">das heutige Polen</span>.
-    </div>
-  </div>
-  <div class="margin-col">
-    <div class="sidenote">
-      <span class="sidenote-title">Происхождение</span>
-      Определённый артикль произошёл от указательного местоимения <span class="de-word">dieser</span> (этот).
-    </div>
-    <div class="user-note-slot" data-note-id="rule-1-1-3-1">
-      <button class="add-note-btn">+ Добавить заметку</button>
-      <div class="note-editor" style="display:none; margin-top:8px;">
-          <textarea class="user-note-textarea" placeholder="Ваша заметка..."></textarea>
-          <button class="save-note-btn">Сохранить</button>
+      <div class="tree-chapter open">
+        <button class="tree-btn">
+          <span class="tree-label"><span class="tree-bm">⚑</span>1. Имя существительное</span>
+          <span class="arrow">▸</span>
+        </button>
+        <div class="tree-children">
+          <div class="tree-leaf active" data-file="texts/1-1.html"><span class="tree-bm">⚑</span>1.1. Артикль (Artikel)</div>
+          <div class="tree-leaf" data-file="texts/1-2.html"><span class="tree-bm">⚑</span>1.2. Грамматический род (Genus)</div>
+          <div class="tree-leaf" data-file="texts/1-3.html"><span class="tree-bm">⚑</span>1.3. Склонение существительных</div>
+          <div class="tree-leaf" data-file="texts/1-4.html"><span class="tree-bm">⚑</span>1.4. Множественное число</div>
+        </div>
       </div>
-    </div>
-  </div>
-</div>
 
-<div class="rule-block" id="rule-1-1-3-2">
-  <div class="rule-content">
-    <h2>
-      <button class="bm-toggle" data-bm="rule-1-1-3-2" title="В закладки">⚑</button>
-      <span><span class="rule-num">1.1.3(2).</span> Неопределённый артикль</span>
-    </h2>
-    <p>Обозначает один из нескольких однородных предметов, который в данной ситуации невозможно или не нужно однозначно идентифицировать.</p>
+      <div class="tree-chapter">
+        <button class="tree-btn">
+          <span class="tree-label"><span class="tree-bm">⚑</span>2. Глагол (Verb)</span>
+          <span class="arrow">▸</span>
+        </button>
+        <div class="tree-children">
+          <div class="tree-leaf" data-file="texts/2-1.html"><span class="tree-bm">⚑</span>2.1. Основные формы</div>
+          <div class="tree-leaf" data-file="texts/2-2.html"><span class="tree-bm">⚑</span>2.2. Спряжение</div>
+          <div class="tree-leaf" data-file="texts/2-3.html"><span class="tree-bm">⚑</span>2.3. Временные формы</div>
+          <div class="tree-leaf" data-file="texts/2-4.html"><span class="tree-bm">⚑</span>2.4. Пассив</div>
+          <div class="tree-leaf" data-file="texts/2-5.html"><span class="tree-bm">⚑</span>2.5. Конъюнктив</div>
+          <div class="tree-leaf" data-file="texts/2-6.html"><span class="tree-bm">⚑</span>2.6. Императив</div>
+          <div class="tree-leaf" data-file="texts/2-7.html"><span class="tree-bm">⚑</span>2.7. Модальные глаголы и lassen</div>
+          <div class="tree-leaf" data-file="texts/2-8.html"><span class="tree-bm">⚑</span>2.8–2.9. Возвратные и безличные</div>
+          <div class="tree-leaf" data-file="texts/2-10.html"><span class="tree-bm">⚑</span>2.10. Инфинитив и партиципы</div>
+          <div class="tree-leaf" data-file="texts/2-11.html"><span class="tree-bm">⚑</span>2.11. Управление глаголов</div>
+        </div>
+      </div>
 
-    <div class="examples-card">
-      <div class="ex-row">
-        <span class="de-phrase"><span class="hl-amb">Ein</span> Mann betrat das Zimmer.</span>
-        <span class="ru-trans">В комнату вошёл (какой-то) мужчина.</span>
-      </div>
-      <div class="ex-row">
-        <span class="de-phrase">Die Katze ist <span class="hl-amb">ein</span> Haustier.</span>
-        <span class="ru-trans">Кошка — это домашнее животное (классификация).</span>
-      </div>
-      <div class="ex-row">
-        <span class="de-phrase">Was für <span class="hl-amb">ein</span> Pech!</span>
-        <span class="ru-trans">Какая неудача! (восклицание).</span>
-      </div>
-    </div>
-  </div>
-  <div class="margin-col">
-    <div class="user-note-slot" data-note-id="rule-1-1-3-2">
-      <button class="add-note-btn">+ Добавить заметку</button>
-      <div class="note-editor" style="display:none; margin-top:8px;">
-          <textarea class="user-note-textarea" placeholder="Ваша заметка..."></textarea>
-          <button class="save-note-btn">Сохранить</button>
-      </div>
-    </div>
-  </div>
-</div>
+      <div class="tree-chapter"><div class="tree-leaf" data-file="texts/3.html"><span class="tree-bm">⚑</span>3. Местоимение</div></div>
+      <div class="tree-chapter"><div class="tree-leaf" data-file="texts/4.html"><span class="tree-bm">⚑</span>4. Имя прилагательное</div></div>
+      <div class="tree-chapter"><div class="tree-leaf" data-file="texts/5.html"><span class="tree-bm">⚑</span>5. Наречие</div></div>
+      <div class="tree-chapter"><div class="tree-leaf" data-file="texts/6.html"><span class="tree-bm">⚑</span>6. Имя числительное</div></div>
+      <div class="tree-chapter"><div class="tree-leaf" data-file="texts/7.html"><span class="tree-bm">⚑</span>7. Словообразование</div></div>
 
-<div class="rule-block" id="rule-1-1-3-3">
-  <div class="rule-content">
-    <h2>
-      <button class="bm-toggle" data-bm="rule-1-1-3-3" title="В закладки">⚑</button>
-      <span><span class="rule-num">1.1.3(3).</span> Нулевой артикль</span>
-    </h2>
-    <p>Нулевой артикль (отсутствие артикля) употребляется:</p>
-    <ul class="clean-list">
-      <li>
-        <span class="item-lead">С именами собственными без определения:</span>
-        <span class="sub-ex"><span class="de-word">Afrika, Polen, Berlin, Peter, Vater.</span></span>
-      </li>
-      <li>
-        <span class="item-lead">Профессия, национальность с sein, werden, bleiben:</span>
-        <span class="sub-ex"><span class="de-word">Er ist Lehrer. Sie ist Engländerin.</span></span>
-      </li>
-      <li>
-        <span class="item-lead">Неисчисляемые существительные (вещества, абстрактные понятия):</span>
-        <span class="sub-ex"><span class="de-word">Er trinkt gern Saft. Hast du Geld bei dir? Der Patient braucht Ruhe.</span></span>
-      </li>
-    </ul>
-
-    <div class="exception-box">
-      <span class="exception-label">Примечание:</span> Артикль меняет смысловой оттенок действия:<br>
-      • <span class="de-word">Das Kind macht ihr <strong>Freude</strong></span> — радует вообще.<br>
-      • <span class="de-word">Das Kind macht ihr <strong>die</strong> Freude</span> — доставляет <em>ту самую</em> ожидаемую радость.
+      <div class="part-title">Часть II. Синтаксис (8–15)</div>
+      <div class="tree-chapter"><div class="tree-leaf" data-file="texts/8.html"><span class="tree-bm">⚑</span>8. Главное предложение</div></div>
+      <div class="tree-chapter"><div class="tree-leaf" data-file="texts/9.html"><span class="tree-bm">⚑</span>9. Сложносочинённое предложение</div></div>
+      <div class="tree-chapter"><div class="tree-leaf" data-file="texts/10.html"><span class="tree-bm">⚑</span>10. Придаточные предложения</div></div>
+      <div class="tree-chapter"><div class="tree-leaf" data-file="texts/11.html"><span class="tree-bm">⚑</span>11. Отрицание</div></div>
+      <div class="tree-chapter"><div class="tree-leaf" data-file="texts/12.html"><span class="tree-bm">⚑</span>12. Предлог</div></div>
+      <div class="tree-chapter"><div class="tree-leaf" data-file="texts/13.html"><span class="tree-bm">⚑</span>13. Союзы</div></div>
+      <div class="tree-chapter"><div class="tree-leaf" data-file="texts/14.html"><span class="tree-bm">⚑</span>14. Частицы</div></div>
+      <div class="tree-chapter"><div class="tree-leaf" data-file="texts/15.html"><span class="tree-bm">⚑</span>15. Междометия и таблицы</div></div>
     </div>
-  </div>
-  <div class="margin-col">
-    <div class="user-note-slot" data-note-id="rule-1-1-3-3">
-      <button class="add-note-btn">+ Добавить заметку</button>
-      <div class="note-editor" style="display:none; margin-top:8px;">
-          <textarea class="user-note-textarea" placeholder="Ваша заметка..."></textarea>
-          <button class="save-note-btn">Сохранить</button>
-      </div>
-    </div>
-  </div>
-</div>
+  </aside>
 
-<div class="page-footer">
-  <button class="nav-btn" id="prev-page-btn" style="visibility:hidden;">← Назад</button>
-  <button class="nav-btn" id="next-page-btn" style="visibility:hidden;">Далее →</button>
-</div>
+  <!-- Основная рабочая область (сюда app.js подгружает texts/1-1.html и др.) -->
+  <main class="main" id="main-content"></main>
+
+  <button class="scroll-top-btn" id="scroll-top">↑ Наверх</button>
+  <div class="toast" id="toast-msg"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
