@@ -1,8 +1,8 @@
 document.addEventListener('DOMContentLoaded', async () => {
-  const supabaseUrl = 'https://supabase.co';
-  const supabaseKey = 'sb_publishable_bnooAdpWFMMj14Vt-4m7_g_SSnnsXKZ';
-  let sbClient = null;
+  const SUPABASE_URL = 'https://supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_bnooAdpWFMMj14Vt-4m7_g_SSnnsXKZ';
 
+  let sbSession = JSON.parse(localStorage.getItem('sb_session') || 'null');
   let userBookmarks = JSON.parse(localStorage.getItem('userBookmarks') || '[]');
   let userNotes = JSON.parse(localStorage.getItem('userNotes') || '{}');
   let showOnlyBookmarks = false;
@@ -14,87 +14,115 @@ document.addEventListener('DOMContentLoaded', async () => {
   const emailInput = document.getElementById('sb-email');
   const statusText = document.getElementById('sb-status');
 
-  // 1. ФОНОВОЕ ПОДКЛЮЧЕНИЕ SUPABASE (не тормозит загрузку страницы)
-async function connectSupabase() {
-  if (sbClient) return sbClient;
-  if (window.supabase && typeof window.supabase.createClient === 'function') {
-    sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
-    return sbClient;
+  // 1. ПРЯМАЯ АВТОРИЗАЦИЯ И БАЗА SUPABASE (через встроенный fetch, без CDN)
+  function checkUrlSession() {
+    if (window.location.hash && window.location.hash.includes('access_token=')) {
+      const params = new URLSearchParams(window.location.hash.substring(1));
+      const access_token = params.get('access_token');
+      const refresh_token = params.get('refresh_token');
+      if (access_token) {
+        sbSession = { access_token, refresh_token };
+        localStorage.setItem('sb_session', JSON.stringify(sbSession));
+        history.replaceState(null, '', window.location.pathname);
+      }
+    }
   }
-  return null;
-}
+
+  async function sbFetch(path, options = {}) {
+    const headers = {
+      'apikey': SUPABASE_KEY,
+      'Content-Type': 'application/json',
+      ...(sbSession?.access_token ? { 'Authorization': `Bearer ${sbSession.access_token}` } : { 'Authorization': `Bearer ${SUPABASE_KEY}` }),
+      ...(options.headers || {})
+    };
+    return fetch(`${SUPABASE_URL}${path}`, { ...options, headers });
+  }
 
   async function initCloudSync() {
-    const client = await connectSupabase();
-    if (!client) return;
+    checkUrlSession();
+    if (!sbSession?.access_token) return;
+
     try {
-      const { data: { user } } = await client.auth.getUser();
-      if (user) {
-        const { data } = await client.from('user_data').select('*').eq('user_id', user.id).single();
-        if (data) {
-          userBookmarks = data.bookmarks || [];
-          userNotes = data.notes || {};
-          cleanPhantomBookmarks();
-        }
-        statusText.textContent = 'Синхронизация включена';
-        loginBtn.textContent = 'Выйти';
-        emailInput.style.display = 'none';
-        updateBookmarksUI();
-        bindInPageInteractions();
+      const userRes = await sbFetch('/auth/v1/user');
+      if (!userRes.ok) {
+        sbSession = null;
+        localStorage.removeItem('sb_session');
+        return;
       }
-    } catch (err) { console.warn('Cloud sync error:', err); }
+      const user = await userRes.json();
+      sbSession.user_id = user.id;
+      localStorage.setItem('sb_session', JSON.stringify(sbSession));
+
+      statusText.textContent = 'Синхронизация включена';
+      loginBtn.textContent = 'Выйти';
+      emailInput.style.display = 'none';
+
+      const dataRes = await sbFetch(`/rest/v1/user_data?user_id=eq.${user.id}&select=*`);
+      if (dataRes.ok) {
+        const rows = await dataRes.json();
+        if (rows && rows.length > 0) {
+          userBookmarks = rows[0].bookmarks || [];
+          userNotes = rows[0].notes || {};
+          cleanPhantomBookmarks();
+          updateBookmarksUI();
+          bindInPageInteractions();
+        }
+      }
+    } catch (err) {
+      console.warn('Cloud sync error:', err);
+    }
   }
 
   async function saveUserData() {
     localStorage.setItem('userBookmarks', JSON.stringify(userBookmarks));
     localStorage.setItem('userNotes', JSON.stringify(userNotes));
-    const client = await connectSupabase();
-    if (!client) return;
+    if (!sbSession?.user_id) return;
+
     try {
-      const { data: { user } } = await client.auth.getUser();
-      if (user) {
-        await client.from('user_data').upsert({
-          user_id: user.id,
+      await sbFetch('/rest/v1/user_data', {
+        method: 'POST',
+        headers: { 'Prefer': 'resolution=merge-duplicates' },
+        body: JSON.stringify({
+          user_id: sbSession.user_id,
           bookmarks: userBookmarks,
           notes: userNotes
-        });
-      }
-    } catch (err) { console.warn('Save error:', err); }
+        })
+      });
+    } catch (err) {
+      console.warn('Save error:', err);
+    }
   }
 
   loginBtn?.addEventListener('click', async () => {
-    loginBtn.textContent = '...';
-    const client = await connectSupabase();
-    if (!client) {
-      loginBtn.textContent = 'Войти';
-      return alert('Не удалось связаться с сервером облака. Проверь интернет или отключи VPN/блокировщик.');
+    if (sbSession?.user_id) {
+      localStorage.removeItem('sb_session');
+      window.location.reload();
+      return;
     }
+
+    const email = emailInput.value.trim();
+    if (!email) return alert('Введите Email');
+    loginBtn.textContent = '...';
+
     try {
-      const { data: { user } } = await client.auth.getUser();
-      if (user) {
-        await client.auth.signOut();
-        window.location.reload();
-        return;
-      }
-      const email = emailInput.value.trim();
-      if (!email) {
-        loginBtn.textContent = 'Войти';
-        return alert('Введите Email');
-      }
-      const { error } = await client.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: 'https://github.io' }
+      const redirect = encodeURIComponent('https://github.io');
+      const res = await sbFetch(`/auth/v1/otp?redirect_to=${redirect}`, {
+        method: 'POST',
+        body: JSON.stringify({ email, create_user: true })
       });
       loginBtn.textContent = 'Войти';
-      if (error) throw error;
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.msg || errData.error_description || `Код ${res.status}`);
+      }
       alert('Ссылка для входа отправлена на почту!');
     } catch (err) {
-      alert('Ошибка входа: ' + err.message);
       loginBtn.textContent = 'Войти';
+      alert('Ошибка входа: ' + err.message);
     }
   });
 
-  // 2. БЫСТРАЯ ЗАГРУЗКА КОНТЕНТА (сначала 1.html мгновенно, остальные фоном)
+  // 2. ЗАГРУЗКА КОНТЕНТА
   function parseHtmlChunk(html) {
     const temp = document.createElement('div');
     temp.innerHTML = html;
@@ -121,8 +149,6 @@ async function connectSupabase() {
 
   async function loadAllContent() {
     sectionsMap = {};
-
-    // Мгновенно грузим первый файл и сразу показываем экран
     try {
       const firstRes = await fetch(`texts/1.html?v=${Date.now()}`);
       if (firstRes.ok) {
@@ -133,7 +159,6 @@ async function connectSupabase() {
       }
     } catch (e) { console.warn(e); }
 
-    // Фоном проверяем файлы со 2 по 20
     const extraNums = Array.from({ length: 19 }, (_, i) => i + 2);
     const results = await Promise.all(
       extraNums.map(async (num) => {
@@ -155,7 +180,6 @@ async function connectSupabase() {
     }
   }
 
-  // Удаляем старые несуществующие закладки (чтобы не висела лишняя единица)
   function cleanPhantomBookmarks() {
     const validIds = new Set();
     Object.values(sectionsMap).forEach(sec => {
@@ -172,7 +196,6 @@ async function connectSupabase() {
     }
   }
 
-  // Автоматическая сборка подпунктов в левом меню
   function buildSidebarSubitems() {
     Object.entries(sectionsMap).forEach(([secCode, data]) => {
       const folder = document.querySelector(`.tree-chapter[data-sec="${secCode}"]`);
@@ -198,9 +221,7 @@ async function connectSupabase() {
 
         leaf.addEventListener('click', () => {
           if (window.innerWidth <= 1100) toggleMenu();
-          if (activeSectionCode !== secCode) {
-            renderSection(secCode);
-          }
+          if (activeSectionCode !== secCode) renderSection(secCode);
           document.querySelectorAll('.tree-leaf').forEach(l => l.classList.remove('active'));
           leaf.classList.add('active');
           setTimeout(() => {
@@ -420,5 +441,5 @@ async function connectSupabase() {
   }
 
   await loadAllContent();
-  initCloudSync();
+  await initCloudSync();
 });
