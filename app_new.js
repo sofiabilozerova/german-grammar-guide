@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', async () => {
-  const SUPABASE_URL = 'https://supabase.co';
+  const PROJECT_ID = 'qzejybxmmtfwwrncimra';
+  const SUPABASE_URL = 'https://' + PROJECT_ID + '.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_bnooAdpWFMMj14Vt-4m7_g_SSnnsXKZ';
 
   let sbSession = JSON.parse(localStorage.getItem('sb_session') || 'null');
@@ -14,7 +15,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const emailInput = document.getElementById('sb-email');
   const statusText = document.getElementById('sb-status');
 
-  // 1. ПРЯМАЯ АВТОРИЗАЦИЯ И БАЗА SUPABASE (через встроенный fetch, без CDN)
+  // 1. ПРЯМАЯ АВТОРИЗАЦИЯ И ОБНОВЛЕНИЕ СЕССИИ SUPABASE
   function checkUrlSession() {
     if (window.location.hash && window.location.hash.includes('access_token=')) {
       const params = new URLSearchParams(window.location.hash.substring(1));
@@ -32,10 +33,38 @@ document.addEventListener('DOMContentLoaded', async () => {
     const headers = {
       'apikey': SUPABASE_KEY,
       'Content-Type': 'application/json',
-      ...(sbSession?.access_token ? { 'Authorization': `Bearer ${sbSession.access_token}` } : { 'Authorization': `Bearer ${SUPABASE_KEY}` }),
+      ...(sbSession?.access_token ? { 'Authorization': `Bearer ${sbSession.access_token}` } : {}),
       ...(options.headers || {})
     };
     return fetch(`${SUPABASE_URL}${path}`, { ...options, headers });
+  }
+
+  async function refreshSessionToken() {
+    if (!sbSession?.refresh_token) return false;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ refresh_token: sbSession.refresh_token })
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (data.access_token) {
+        sbSession = {
+          access_token: data.access_token,
+          refresh_token: data.refresh_token || sbSession.refresh_token,
+          user_id: data.user?.id || sbSession.user_id
+        };
+        localStorage.setItem('sb_session', JSON.stringify(sbSession));
+        return true;
+      }
+    } catch (e) {
+      console.warn('Refresh token error:', e);
+    }
+    return false;
   }
 
   async function initCloudSync() {
@@ -43,12 +72,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!sbSession?.access_token) return;
 
     try {
-      const userRes = await sbFetch('/auth/v1/user');
+      let userRes = await sbFetch('/auth/v1/user');
+      // Если токен протух (прошёл 1 час) — обновляем его автоматически
+      if (!userRes.ok && sbSession?.refresh_token) {
+        const refreshed = await refreshSessionToken();
+        if (refreshed) {
+          userRes = await sbFetch('/auth/v1/user');
+        }
+      }
+
       if (!userRes.ok) {
         sbSession = null;
         localStorage.removeItem('sb_session');
         return;
       }
+
       const user = await userRes.json();
       sbSession.user_id = user.id;
       localStorage.setItem('sb_session', JSON.stringify(sbSession));
@@ -64,6 +102,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           userBookmarks = rows[0].bookmarks || [];
           userNotes = rows[0].notes || {};
           cleanPhantomBookmarks();
+          localStorage.setItem('userBookmarks', JSON.stringify(userBookmarks));
+          localStorage.setItem('userNotes', JSON.stringify(userNotes));
           updateBookmarksUI();
           bindInPageInteractions();
         }
@@ -79,7 +119,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!sbSession?.user_id) return;
 
     try {
-      await sbFetch('/rest/v1/user_data', {
+      let res = await sbFetch('/rest/v1/user_data', {
         method: 'POST',
         headers: { 'Prefer': 'resolution=merge-duplicates' },
         body: JSON.stringify({
@@ -88,6 +128,18 @@ document.addEventListener('DOMContentLoaded', async () => {
           notes: userNotes
         })
       });
+
+      if (res.status === 401 && await refreshSessionToken()) {
+        await sbFetch('/rest/v1/user_data', {
+          method: 'POST',
+          headers: { 'Prefer': 'resolution=merge-duplicates' },
+          body: JSON.stringify({
+            user_id: sbSession.user_id,
+            bookmarks: userBookmarks,
+            notes: userNotes
+          })
+        });
+      }
     } catch (err) {
       console.warn('Save error:', err);
     }
@@ -105,7 +157,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     loginBtn.textContent = '...';
 
     try {
-      const redirect = encodeURIComponent('https://github.io');
+      const redirect = encodeURIComponent(window.location.origin + window.location.pathname);
       const res = await sbFetch(`/auth/v1/otp?redirect_to=${redirect}`, {
         method: 'POST',
         body: JSON.stringify({ email, create_user: true })
@@ -153,7 +205,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       const firstRes = await fetch(`texts/1.html?v=${Date.now()}`);
       if (firstRes.ok) {
         parseHtmlChunk(await firstRes.text());
-        cleanPhantomBookmarks();
         buildSidebarSubitems();
         renderSection(activeSectionCode);
       }
@@ -172,12 +223,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const loadedExtras = results.filter(Boolean);
     if (loadedExtras.length > 0) {
       loadedExtras.forEach(parseHtmlChunk);
-      cleanPhantomBookmarks();
       buildSidebarSubitems();
       if (!sectionsMap[activeSectionCode]) renderSection(activeSectionCode);
     } else if (Object.keys(sectionsMap).length === 0) {
       renderSection(activeSectionCode);
     }
+
+    // Очищаем несуществующие закладки только после загрузки всех доступных файлов
+    cleanPhantomBookmarks();
+    updateBookmarksUI();
   }
 
   function cleanPhantomBookmarks() {
@@ -443,4 +497,3 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadAllContent();
   await initCloudSync();
 });
-м
