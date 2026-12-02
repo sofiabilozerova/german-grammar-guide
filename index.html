@@ -1,76 +1,125 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Grammatik — Полный справочник немецкой грамматики</title>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grammatik — Онлайн-свод</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- Мобильная шапка -->
-  <header class="mobile-header">
-    <span class="mobile-logo">Grammatik</span>
-    <button id="menu-toggle" class="icon-btn">☰ Оглавление</button>
-  </header>
-  <div id="sidebar-overlay" class="overlay"></div>
+  <button class="mobile-menu-toggle" id="menuToggle">☰ Оглавление</button>
+  <div class="overlay" id="overlay"></div>
 
-  <!-- Левое боковое меню -->
-  <aside id="sidebar" class="sidebar">
-    <div class="sidebar-top">
-      <div class="brand-row">
-        <div>
-          <span class="logo">Grammatik</span>
-          <span class="subtitle">Онлайн-свод</span>
-        </div>
-        <button id="close-sidebar" class="close-mobile-btn">✕</button>
-      </div>
-
-      <div class="search-wrap">
-        <input type="text" id="search-input" placeholder="Поиск по правилам и примерам..." autocomplete="off" />
-        <button id="clear-search" class="clear-btn" title="Очистить">×</button>
-      </div>
-
-      <div class="controls-row">
-        <button id="filter-bookmarks" class="ctrl-btn">
-          ⚑ Закладки (<span id="bookmark-count">0</span>)
-        </button>
-        <button id="toggle-quiz" class="ctrl-btn">
-          👁 Проверка
-        </button>
-      </div>
+  <!-- Левое меню (Оглавление) -->
+  <aside class="sidebar" id="sidebar">
+    <div class="logo-area">
+      <span class="logo">Grammatik</span>
     </div>
-
-    <!-- Полное дерево оглавления -->
-    <nav id="toc-tree" class="toc-tree"></nav>
-
-    <!-- Резервное копирование заметок -->
-    <div class="sidebar-footer">
-      <button id="export-data" class="footer-btn">↓ Сохранить заметки</button>
-      <label class="footer-btn">
-        ↑ Загрузить
-        <input type="file" id="import-data" accept=".json" hidden />
-      </label>
-    </div>
+    <nav class="toc-tree">
+      <details open>
+        <summary>Часть I. Морфология</summary>
+        <ul>
+          <li>
+            <a href="#section-1" class="active">1. Имя существительное</a>
+            <ul>
+              <li><a href="#section-1-1">1.1. Артикль</a></li>
+              <li><a href="#section-1-1-1">1.1.1. Функция артикля</a></li>
+            </ul>
+          </li>
+          <li><a href="#">2. Местоимение</a></li>
+        </ul>
+      </details>
+    </nav>
   </aside>
 
-  <!-- Основное полотно -->
+  <!-- Основной контент -->
   <main class="main-content">
-    <div id="page-meta" class="page-meta">Загрузка справочника...</div>
-    <div id="content-area" class="content-area"></div>
+    <div class="top-bar">
+      <label class="toggle-switch">
+        <input type="checkbox" id="checkModeToggle">
+        <span class="slider"></span>
+        <span class="label-text">👁 Проверка (скрыть артикли)</span>
+      </label>
+    </div>
 
-    <!-- Нижняя навигация между листами -->
-    <nav class="bottom-nav" id="bottom-nav">
-      <button id="prev-page" class="nav-link-btn"></button>
-      <button id="next-page" class="nav-link-btn"></button>
-    </nav>
+    <!-- Текстовая колонка -->
+    <article class="text-column">
+      <h1 id="section-1">1. Имя существительное <span class="de-title">(das Substantiv / das Nomen)</span></h1>
+      
+      <div class="rule-box">
+        <strong>📌 Главное правило:</strong> Имя существительное обозначает предметы или явления, всегда пишется в немецком языке с заглавной буквы, сопровождается артиклем (или заменяющим его словом) и обладает грамматическими категориями рода, числа и падежа.
+      </div>
+
+      <h3>Классификация существительных по значению</h3>
+      <p>Имена существительные делятся на три основные группы:</p>
+      
+      <div class="examples-card">
+        <div class="example-row">
+          <div class="de-side"><span class="de-word gender-das" data-article="das">das Auto</span></div>
+          <div class="ru-side">автомобиль</div>
+        </div>
+        <div class="example-row">
+          <div class="de-side"><span class="de-word gender-der" data-article="der">der Mann</span></div>
+          <div class="ru-side">мужчина</div>
+        </div>
+        <div class="example-row">
+          <div class="de-side"><span class="de-word gender-die" data-article="die">die Seele</span></div>
+          <div class="ru-side">душа</div>
+        </div>
+      </div>
+
+      <div class="exception-box">
+        <span class="exception-badge">ИСКЛЮЧЕНИЯ:</span>
+        <p>Одушевлёнными могут быть и определённые абстрактные существительные, обозначающие организационные формы людей: <span class="de-word gender-die">Die Firma</span> lädt Sie zum Seminar ein.</p>
+      </div>
+
+      <h2 id="section-1-1">1.1. Артикль <span class="de-title">(der Artikel)</span></h2>
+      <p>Артикль выполняет две функции: выражает грамматические категории и передаёт значение определённости.</p>
+
+      <div class="table-wrapper">
+        <table class="grammar-table">
+          <thead>
+            <tr>
+              <th>Падеж</th>
+              <th>Опред. (m)</th>
+              <th>Опред. (f)</th>
+              <th>Опред. (n)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>N</strong></td>
+              <td><span class="de-word gender-der">der</span></td>
+              <td><span class="de-word gender-die">die</span></td>
+              <td><span class="de-word gender-das">das</span></td>
+            </tr>
+            <tr>
+              <td><strong>G</strong></td>
+              <td><span class="de-word gender-der">des</span></td>
+              <td><span class="de-word gender-die">der</span></td>
+              <td><span class="de-word gender-das">des</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <!-- Правая колонка для заметок пользователя и сносок -->
+    <aside class="right-column">
+      <div class="sidenote">
+        В школьных грамматиках также встречаются названия Nennwort, Namenswort, Dingwort и Hauptwort.
+      </div>
+      <div class="user-note-box">
+        <h4>Мои примеры ✎</h4>
+        <textarea placeholder="Добавить свой пример к правилу 1.1..."></textarea>
+      </div>
+    </aside>
   </main>
-
-  <button id="scroll-top" class="scroll-top" title="Наверх">↑ Наверх</button>
-
+  
   <script src="app.js"></script>
 </body>
 </html>
