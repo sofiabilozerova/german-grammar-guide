@@ -2,7 +2,7 @@
   --bg-page: #FAF8F5;
   --bg-panel: #F2EFE9;
   --bg-card: #FFFFFF;
-
+  
   --text-heading: #181818;
   --text-main: #2C2C2E;
   --text-german: #1E40AF;
@@ -38,8 +38,11 @@ body {
   overflow-y: auto;
   border-right: 1px solid #E5E2DC;
   z-index: 100;
+  display: flex;
+  flex-direction: column;
 }
 
+.logo-area { margin-bottom: 24px; }
 .logo {
   font-family: 'Lora', serif;
   font-size: 24px;
@@ -47,7 +50,66 @@ body {
   color: var(--text-heading);
 }
 
-.toc-tree { margin-top: 32px; font-size: 14.5px; }
+/* Блок авторизации в сайдбаре */
+.auth-box {
+  background-color: var(--bg-card);
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid #E5E2DC;
+  margin-bottom: 24px;
+}
+
+.auth-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-heading);
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.auth-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-inputs input {
+  padding: 8px 12px;
+  border: 1px solid #E5E2DC;
+  border-radius: 6px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  outline: none;
+  width: 100%;
+}
+
+.auth-inputs button {
+  padding: 8px 16px;
+  background-color: var(--text-heading);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color 0.2s;
+  width: 100%;
+}
+
+.auth-inputs button:hover {
+  background-color: var(--accent-blue);
+}
+
+.auth-status {
+    font-size: 11px;
+    color: #666;
+    margin-top: 8px;
+    text-align: center;
+}
+
+.toc-tree { font-size: 14.5px; }
 .toc-tree details summary { cursor: pointer; font-weight: 500; outline: none; margin-bottom: 8px;}
 .toc-tree ul { list-style: none; padding-left: 16px; border-left: 1px solid #D5D2CC; margin-left: 6px; }
 .toc-tree li { margin-bottom: 8px; }
@@ -66,13 +128,21 @@ body {
 
 .text-column {
   width: 100%;
-  max-width: 680px; /* Идеальная ширина для чтения */
+  max-width: 680px;
 }
 
 .right-column {
   width: var(--right-col-width);
   flex-shrink: 0;
-  padding-top: 80px; /* Отступ от верха */
+  padding-top: 80px;
+}
+
+.top-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 32px;
+  width: 100%;
 }
 
 /* Типографика */
@@ -139,8 +209,24 @@ body.check-mode .de-word.revealed { filter: none; }
 .sidenote { font-size: 13.5px; color: #666; background: var(--bg-panel); padding: 16px; border-radius: 8px; margin-bottom: 24px; position: relative;}
 .sidenote::before { content: 'i'; position: absolute; left: -8px; top: 16px; width: 16px; height: 16px; background: var(--text-heading); color: #fff; font-family: serif; font-size: 11px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
 
-.user-note-box textarea { width: 100%; height: 120px; background: var(--bg-card); border: 1px solid #E5E2DC; border-radius: 6px; padding: 12px; font-family: 'Inter', sans-serif; resize: vertical; margin-top: 8px; font-size: 14px; }
-.user-note-box h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-heading); }
+.user-note-box h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-heading); margin-bottom: 8px; }
+.user-note-box textarea { width: 100%; height: 120px; background: var(--bg-card); border: 1px solid #E5E2DC; border-radius: 6px; padding: 12px; font-family: 'Inter', sans-serif; resize: vertical; margin-bottom: 12px; font-size: 14px; }
+
+.save-btn {
+  padding: 8px 16px;
+  background-color: var(--text-heading);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.2s;
+  width: 100%;
+}
+.save-btn:hover { background-color: var(--accent-blue); }
+
 
 /* Мобильная адаптивность */
 .mobile-menu-toggle, .overlay { display: none; }
@@ -152,55 +238,8 @@ body.check-mode .de-word.revealed { filter: none; }
 @media (max-width: 900px) {
   .sidebar { transform: translateX(-100%); transition: transform 0.3s ease-in-out; }
   .sidebar.open { transform: translateX(0); }
-  .main-content { margin-left: 0; padding: 24px 16px; }
+  .main-content { margin-left: 0; padding: 24px 16px; flex-direction: column;}
+  .top-bar {justify-content: flex-start;}
   .mobile-menu-toggle { display: block; position: fixed; bottom: 24px; right: 24px; z-index: 101; background: var(--text-heading); color: #fff; border: none; padding: 12px 20px; border-radius: 30px; font-weight: 500; font-size: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
   .overlay.active { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 99; }
-}
-
-/* --- Стили для новых кнопок авторизации и сохранения --- */
-
-.top-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 32px;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.auth-box {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.auth-box input {
-  padding: 8px 12px;
-  border: 1px solid #E5E2DC;
-  border-radius: 6px;
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
-  outline: none;
-}
-
-.auth-box button, .save-btn {
-  padding: 8px 16px;
-  background-color: var(--text-heading);
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
-  font-weight: 500;
-  transition: background-color 0.2s;
-}
-
-.auth-box button:hover, .save-btn:hover {
-  background-color: var(--accent-blue);
-}
-
-.save-btn {
-  margin-top: 12px;
-  width: 100%;
 }
