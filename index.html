@@ -9,7 +9,6 @@
   <link href="https://googleapis.com" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com" defer></script>
-
 </head>
 <body>
 
@@ -48,7 +47,7 @@
       </div>
     </div>
 
-    <!-- Дерево оглавления -->
+    <!-- Древовидное оглавление -->
     <div class="sidebar-scroll">
       <div class="part-title">Часть I. Морфология (1–7)</div>
 
@@ -58,7 +57,21 @@
           <span class="arrow">▸</span>
         </button>
         <div class="tree-children">
-          <div class="tree-leaf active" data-file="texts/1-1.html"><span class="tree-bm">⚑</span>1.1. Артикль (Artikel)</div>
+          <!-- Вложенный раздел 1.1 с подпунктами -->
+          <div class="tree-chapter open">
+            <button class="tree-btn" data-file="texts/1-1.html">
+              <span class="tree-label"><span class="tree-bm">⚑</span>1.1. Артикль (Artikel)</span>
+              <span class="arrow">▸</span>
+            </button>
+            <div class="tree-children">
+              <div class="tree-leaf active" data-file="texts/1-1.html" data-anchor="rule-1-1-1"><span class="tree-bm">⚑</span>1.1.1. Функция артикля</div>
+              <div class="tree-leaf" data-file="texts/1-1.html" data-anchor="rule-1-1-2"><span class="tree-bm">⚑</span>1.1.2. Склонение артикля</div>
+              <div class="tree-leaf" data-file="texts/1-1.html" data-anchor="rule-1-1-3-1"><span class="tree-bm">⚑</span>1.1.3(1). Определённый артикль</div>
+              <div class="tree-leaf" data-file="texts/1-1.html" data-anchor="rule-1-1-3-2"><span class="tree-bm">⚑</span>1.1.3(2). Неопределённый артикль</div>
+              <div class="tree-leaf" data-file="texts/1-1.html" data-anchor="rule-1-1-3-3"><span class="tree-bm">⚑</span>1.1.3(3). Нулевой артикль</div>
+            </div>
+          </div>
+
           <div class="tree-leaf" data-file="texts/1-2.html"><span class="tree-bm">⚑</span>1.2. Грамматический род (Genus)</div>
           <div class="tree-leaf" data-file="texts/1-3.html"><span class="tree-bm">⚑</span>1.3. Склонение существительных</div>
           <div class="tree-leaf" data-file="texts/1-4.html"><span class="tree-bm">⚑</span>1.4. Множественное число</div>
@@ -102,7 +115,7 @@
     </div>
   </aside>
 
-  <!-- Основная рабочая область (сюда app.js подгружает texts/1-1.html и др.) -->
+  <!-- Основная рабочая область -->
   <main class="main" id="main-content"></main>
 
   <button class="scroll-top-btn" id="scroll-top">↑ Наверх</button>
