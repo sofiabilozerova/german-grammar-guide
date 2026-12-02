@@ -1,14 +1,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
-  // 1. SUPABASE
   const supabaseUrl = 'https://supabase.co';
   const supabaseKey = 'sb_publishable_bnooAdpWFMMj14Vt-4m7_g_SSnnsXKZ';
   let sbClient = null;
-
-  try {
-    if (window.supabase && typeof window.supabase.createClient === 'function') {
-      sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
-    }
-  } catch (e) { console.warn('Supabase init warning:', e); }
 
   let userBookmarks = JSON.parse(localStorage.getItem('userBookmarks') || '[]');
   let userNotes = JSON.parse(localStorage.getItem('userNotes') || '{}');
@@ -21,16 +14,30 @@ document.addEventListener('DOMContentLoaded', async () => {
   const emailInput = document.getElementById('sb-email');
   const statusText = document.getElementById('sb-status');
 
-  // 2. ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ
-  async function initCloudSync() {
-    if (!sbClient) return;
+  // 1. ФОНОВОЕ ПОДКЛЮЧЕНИЕ SUPABASE (не тормозит загрузку страницы)
+  async function connectSupabase() {
+    if (sbClient) return sbClient;
     try {
-      const { data: { user } } = await sbClient.auth.getUser();
+      const mod = await import('https://esm.sh');
+      sbClient = mod.createClient(supabaseUrl, supabaseKey);
+      return sbClient;
+    } catch (e) {
+      console.warn('Не удалось загрузить модуль Supabase:', e);
+      return null;
+    }
+  }
+
+  async function initCloudSync() {
+    const client = await connectSupabase();
+    if (!client) return;
+    try {
+      const { data: { user } } = await client.auth.getUser();
       if (user) {
-        const { data } = await sbClient.from('user_data').select('*').eq('user_id', user.id).single();
+        const { data } = await client.from('user_data').select('*').eq('user_id', user.id).single();
         if (data) {
           userBookmarks = data.bookmarks || [];
           userNotes = data.notes || {};
+          cleanPhantomBookmarks();
         }
         statusText.textContent = 'Синхронизация включена';
         loginBtn.textContent = 'Выйти';
@@ -44,11 +51,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function saveUserData() {
     localStorage.setItem('userBookmarks', JSON.stringify(userBookmarks));
     localStorage.setItem('userNotes', JSON.stringify(userNotes));
-    if (!sbClient) return;
+    const client = await connectSupabase();
+    if (!client) return;
     try {
-      const { data: { user } } = await sbClient.auth.getUser();
+      const { data: { user } } = await client.auth.getUser();
       if (user) {
-        await sbClient.from('user_data').upsert({
+        await client.from('user_data').upsert({
           user_id: user.id,
           bookmarks: userBookmarks,
           notes: userNotes
@@ -58,18 +66,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   loginBtn?.addEventListener('click', async () => {
-    if (!sbClient) return alert('Нет связи с сервером облака.');
+    loginBtn.textContent = '...';
+    const client = await connectSupabase();
+    if (!client) {
+      loginBtn.textContent = 'Войти';
+      return alert('Не удалось связаться с сервером облака. Проверь интернет или отключи VPN/блокировщик.');
+    }
     try {
-      const { data: { user } } = await sbClient.auth.getUser();
+      const { data: { user } } = await client.auth.getUser();
       if (user) {
-        await sbClient.auth.signOut();
+        await client.auth.signOut();
         window.location.reload();
         return;
       }
       const email = emailInput.value.trim();
-      if (!email) return alert('Введите Email');
-      loginBtn.textContent = '...';
-      const { error } = await sbClient.auth.signInWithOtp({
+      if (!email) {
+        loginBtn.textContent = 'Войти';
+        return alert('Введите Email');
+      }
+      const { error } = await client.auth.signInWithOtp({
         email,
         options: { emailRedirectTo: 'https://github.io' }
       });
@@ -82,52 +97,82 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // 3. АВТОМАТИЧЕСКАЯ ЗАГРУЗКА ВСЕХ ФАЙЛОВ texts/1.html ... 25.html
+  // 2. БЫСТРАЯ ЗАГРУЗКА КОНТЕНТА (сначала 1.html мгновенно, остальные фоном)
+  function parseHtmlChunk(html) {
+    const temp = document.createElement('div');
+    temp.innerHTML = html;
+
+    const secNodes = temp.querySelectorAll('section[data-section]');
+    if (secNodes.length > 0) {
+      secNodes.forEach(sec => {
+        const code = sec.dataset.section;
+        if (!sectionsMap[code]) sectionsMap[code] = { headerHtml: '', blocks: [] };
+        const hdr = sec.querySelector('.chapter-header');
+        if (hdr && !sectionsMap[code].headerHtml) sectionsMap[code].headerHtml = hdr.outerHTML;
+        sec.querySelectorAll('.rule-block').forEach(b => sectionsMap[code].blocks.push(b.outerHTML));
+      });
+    } else {
+      const defaultHdr = temp.querySelector('.chapter-header')?.outerHTML || '';
+      temp.querySelectorAll('.rule-block').forEach(b => {
+        const m = b.id.match(/^rule-(\d+-\d+)/) || b.id.match(/^rule-(\d+)/);
+        const code = m ? m[1].replace('-', '.') : '1.1';
+        if (!sectionsMap[code]) sectionsMap[code] = { headerHtml: defaultHdr, blocks: [] };
+        sectionsMap[code].blocks.push(b.outerHTML);
+      });
+    }
+  }
+
   async function loadAllContent() {
-    mainContent.innerHTML = '<div style="padding:40px; color:var(--ink-muted);">Загрузка конспекта...</div>';
     sectionsMap = {};
 
-    // Проверяем параллельно все возможные файлы от 1.html до 25.html
-    const fileNumbers = Array.from({ length: 25 }, (_, i) => i + 1);
+    // Мгновенно грузим первый файл и сразу показываем экран
+    try {
+      const firstRes = await fetch(`texts/1.html?v=${Date.now()}`);
+      if (firstRes.ok) {
+        parseHtmlChunk(await firstRes.text());
+        cleanPhantomBookmarks();
+        buildSidebarSubitems();
+        renderSection(activeSectionCode);
+      }
+    } catch (e) { console.warn(e); }
+
+    // Фоном проверяем файлы со 2 по 20
+    const extraNums = Array.from({ length: 19 }, (_, i) => i + 2);
     const results = await Promise.all(
-      fileNumbers.map(async (num) => {
+      extraNums.map(async (num) => {
         try {
-          const res = await fetch(`texts/${num}.html?v=${Date.now()}`);
-          if (!res.ok) return null;
-          return { num, html: await res.text() };
-        } catch (e) {
-          return null;
-        }
+          const res = await fetch(`texts/${num}.html`);
+          return res.ok ? await res.text() : null;
+        } catch (e) { return null; }
       })
     );
 
-    // Обрабатываем только те файлы, которые реально существуют в папке
-    results.filter(Boolean).forEach(({ html }) => {
-      const temp = document.createElement('div');
-      temp.innerHTML = html;
+    const loadedExtras = results.filter(Boolean);
+    if (loadedExtras.length > 0) {
+      loadedExtras.forEach(parseHtmlChunk);
+      cleanPhantomBookmarks();
+      buildSidebarSubitems();
+      if (!sectionsMap[activeSectionCode]) renderSection(activeSectionCode);
+    } else if (Object.keys(sectionsMap).length === 0) {
+      renderSection(activeSectionCode);
+    }
+  }
 
-      const secNodes = temp.querySelectorAll('section[data-section]');
-      if (secNodes.length > 0) {
-        secNodes.forEach(sec => {
-          const code = sec.dataset.section;
-          if (!sectionsMap[code]) sectionsMap[code] = { headerHtml: '', blocks: [] };
-          const hdr = sec.querySelector('.chapter-header');
-          if (hdr && !sectionsMap[code].headerHtml) sectionsMap[code].headerHtml = hdr.outerHTML;
-          sec.querySelectorAll('.rule-block').forEach(b => sectionsMap[code].blocks.push(b.outerHTML));
-        });
-      } else {
-        const defaultHdr = temp.querySelector('.chapter-header')?.outerHTML || '';
-        temp.querySelectorAll('.rule-block').forEach(b => {
-          const m = b.id.match(/^rule-(\d+-\d+)/) || b.id.match(/^rule-(\d+)/);
-          const code = m ? m[1].replace('-', '.') : '1.1';
-          if (!sectionsMap[code]) sectionsMap[code] = { headerHtml: defaultHdr, blocks: [] };
-          sectionsMap[code].blocks.push(b.outerHTML);
-        });
-      }
+  // Удаляем старые несуществующие закладки (чтобы не висела лишняя единица)
+  function cleanPhantomBookmarks() {
+    const validIds = new Set();
+    Object.values(sectionsMap).forEach(sec => {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = sec.blocks.join('');
+      tmp.querySelectorAll('.rule-block').forEach(b => { if (b.id) validIds.add(b.id); });
     });
-
-    buildSidebarSubitems();
-    renderSection(activeSectionCode);
+    if (validIds.size > 0) {
+      const filtered = userBookmarks.filter(id => validIds.has(id));
+      if (filtered.length !== userBookmarks.length) {
+        userBookmarks = filtered;
+        localStorage.setItem('userBookmarks', JSON.stringify(userBookmarks));
+      }
+    }
   }
 
   // Автоматическая сборка подпунктов в левом меню
@@ -170,9 +215,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         childrenBox.appendChild(leaf);
       });
     });
+    updateBookmarksUI();
   }
 
-  // Отрисовка выбранного раздела
   function renderSection(secCode) {
     activeSectionCode = secCode;
     document.querySelectorAll('.tree-btn').forEach(b => b.classList.toggle('active', b.dataset.openSec === secCode));
@@ -183,7 +228,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <div class="chapter-header">
           <div class="chapter-kicker">Раздел ${secCode}</div>
           <h1>Раздел ещё не загружен</h1>
-          <p class="chapter-lead">Просто загрузи следующий готовый файл (<code>texts/2.html</code>, <code>texts/3.html</code>...) в папку <code>texts/</code> — он появится здесь автоматически.</p>
+          <p class="chapter-lead">Загрузи следующий готовый файл (<code>texts/2.html</code>, <code>texts/3.html</code>...) в папку <code>texts/</code> — он появится здесь автоматически.</p>
         </div>`;
       return;
     }
@@ -202,7 +247,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     updateNavigationFooter();
   }
 
-  // 4. ИНТЕРАКТИВ ВНУТРИ ЛИСТА
   function bindInPageInteractions() {
     mainContent.querySelectorAll('.bm-toggle').forEach(btn => {
       const ruleId = btn.dataset.bm || btn.closest('.rule-block')?.id;
@@ -276,7 +320,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // 5. КАСКАДНЫЕ ЗАКЛАДКИ И ФИЛЬТР
   function updateBookmarksUI() {
     const countSpan = document.getElementById('bm-count');
     if (countSpan) countSpan.textContent = userBookmarks.length;
@@ -310,7 +353,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     updateBookmarksUI();
   });
 
-  // 6. НАВИГАЦИЯ ПО МЕНЮ И КНОПКИ ВНИЗУ
   const mobileToggle = document.getElementById('mobile-menu-toggle');
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sidebar-overlay');
@@ -354,7 +396,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  // 7. ПОИСК И КНОПКА НАВЕРХ
   const searchInput = document.getElementById('search-input');
   const searchClear = document.getElementById('search-clear');
   searchInput?.addEventListener('input', () => {
