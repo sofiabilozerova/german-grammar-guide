@@ -1,15 +1,14 @@
 document.addEventListener('DOMContentLoaded', () => {
-  // 1. БЕЗОПАСНАЯ ИНИЦИАЛИЗАЦИЯ SUPABASE
+  // 1. ИНИЦИАЛИЗАЦИЯ SUPABASE
   const supabaseUrl = 'https://supabase.co';
   const supabaseKey = 'sb_publishable_bnooAdpWFMMj14Vt-4m7_g_SSnnsXKZ';
   let sbClient = null;
 
-  try {
-    if (window.supabase && window.supabase.createClient) {
+  function getSupabase() {
+    if (!sbClient && window.supabase && typeof window.supabase.createClient === 'function') {
       sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
     }
-  } catch (e) {
-    console.warn('Supabase не загрузился, работаем локально:', e);
+    return sbClient;
   }
 
   let userBookmarks = JSON.parse(localStorage.getItem('userBookmarks') || '[]');
@@ -24,11 +23,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 2. ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ
   async function initCloudSync() {
-    if (!sbClient) return;
+    const client = getSupabase();
+    if (!client) return;
     try {
-      const { data: { user } } = await sbClient.auth.getUser();
+      const { data: { user } } = await client.auth.getUser();
       if (user) {
-        const { data } = await sbClient.from('user_data').select('*').eq('user_id', user.id).single();
+        const { data } = await client.from('user_data').select('*').eq('user_id', user.id).single();
         if (data) {
           userBookmarks = data.bookmarks || [];
           userNotes = data.notes || {};
@@ -47,11 +47,12 @@ document.addEventListener('DOMContentLoaded', () => {
   async function saveUserData() {
     localStorage.setItem('userBookmarks', JSON.stringify(userBookmarks));
     localStorage.setItem('userNotes', JSON.stringify(userNotes));
-    if (!sbClient) return;
+    const client = getSupabase();
+    if (!client) return;
     try {
-      const { data: { user } } = await sbClient.auth.getUser();
+      const { data: { user } } = await client.auth.getUser();
       if (user) {
-        await sbClient.from('user_data').upsert({
+        await client.from('user_data').upsert({
           user_id: user.id,
           bookmarks: userBookmarks,
           notes: userNotes
@@ -64,18 +65,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (loginBtn) {
     loginBtn.addEventListener('click', async () => {
-      if (!sbClient) return alert('Сервис облака временно недоступен. Заметки сохраняются в браузере.');
+      const client = getSupabase();
+      if (!client) {
+        alert('Не удалось подключиться к серверу Supabase. Проверьте интернет или отключите блокировщик рекламы.');
+        return;
+      }
       try {
-        const { data: { user } } = await sbClient.auth.getUser();
+        const { data: { user } } = await client.auth.getUser();
         if (user) {
-          await sbClient.auth.signOut();
+          await client.auth.signOut();
           window.location.reload();
           return;
         }
         const email = emailInput.value.trim();
         if (!email) return alert('Введите Email');
         loginBtn.textContent = '...';
-        const { error } = await sbClient.auth.signInWithOtp({
+        const { error } = await client.auth.signInWithOtp({
           email,
           options: { emailRedirectTo: 'https://github.io' }
         });
@@ -110,7 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // 4. ЗАГРУЗКА ГОТОВЫХ РАЗДЕЛОВ (texts/1-1.html и др.)
+  // 4. ЗАГРУЗКА ГОТОВЫХ РАЗДЕЛОВ И АВТОСБОРКА ПОДПУНКТОВ В МЕНЮ
   async function loadHtmlFragment(filePath) {
     mainContent.innerHTML = '<div style="padding:40px; color:var(--ink-muted);">Загрузка раздела...</div>';
     try {
@@ -126,6 +131,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       mainContent.innerHTML = await response.text();
       currentLoadedFile = filePath;
+
+      syncSidebarSubitems(filePath);
       bindInPageInteractions();
       updateBookmarksUI();
       updateNavigationFooter();
@@ -135,21 +142,51 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Автоматически создаём подпункты в левом меню из заголовков загруженного HTML
+  function syncSidebarSubitems(filePath) {
+    const folder = document.querySelector(`.tree-chapter[data-folder-file="${filePath}"]`);
+    if (!folder) return;
+    const subContainer = folder.querySelector('.tree-children');
+    if (!subContainer) return;
+
+    subContainer.innerHTML = '';
+    const blocks = mainContent.querySelectorAll('.rule-block');
+
+    blocks.forEach((block, index) => {
+      const id = block.id;
+      const h2 = block.querySelector('h2');
+      if (!id || !h2) return;
+
+      // Берём чистый текст заголовка без символа флажка
+      const titleText = h2.innerText.replace('⚑', '').trim();
+      const leaf = document.createElement('div');
+      leaf.className = `tree-leaf ${index === 0 ? 'active' : ''}`;
+      leaf.dataset.file = filePath;
+      leaf.dataset.anchor = id;
+      leaf.innerHTML = `<span class="tree-bm">⚑</span>${titleText}`;
+
+      leaf.addEventListener('click', () => {
+        document.querySelectorAll('.tree-leaf').forEach(l => l.classList.remove('active'));
+        leaf.classList.add('active');
+        if (window.innerWidth <= 1100) toggleMenu();
+        const target = document.getElementById(id);
+        if (target) {
+          window.scrollTo({ top: target.offsetTop - 24, behavior: 'smooth' });
+        }
+      });
+
+      subContainer.appendChild(leaf);
+    });
+  }
+
   // 5. ИНТЕРАКТИВ ВНУТРИ СТРАНИЦЫ
   function bindInPageInteractions() {
-    // Якоря
-    mainContent.querySelectorAll('a[href^="#"]').forEach(anchor => {
-      anchor.onclick = function (e) {
-        e.preventDefault();
-        const targetEl = document.getElementById(this.getAttribute('href').slice(1));
-        if (targetEl) window.scrollTo({ top: targetEl.offsetTop - 24, behavior: 'smooth' });
-      };
-    });
-
     // Закладки у заголовков правил
     mainContent.querySelectorAll('.bm-toggle').forEach(btn => {
-      const ruleId = btn.dataset.bm;
+      const ruleId = btn.dataset.bm || btn.closest('.rule-block')?.id;
+      if (!ruleId) return;
       btn.classList.toggle('active', userBookmarks.includes(ruleId));
+
       btn.onclick = async () => {
         if (userBookmarks.includes(ruleId)) {
           userBookmarks = userBookmarks.filter(id => id !== ruleId);
@@ -161,11 +198,6 @@ document.addEventListener('DOMContentLoaded', () => {
         updateBookmarksUI();
         await saveUserData();
       };
-    });
-
-    // Спойлеры самопроверки
-    mainContent.querySelectorAll('.spoiler').forEach(sp => {
-      sp.onclick = () => sp.classList.toggle('revealed');
     });
 
     // Личные заметки на полях
@@ -265,7 +297,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateBookmarksUI();
   });
 
-  // 7. КЛИКИ ПО ПУНКТАМ ДЕРЕВА И НИЖНЯЯ НАВИГАЦИЯ
+  // 7. КЛИКИ ПО ОСНОВНЫМ ПУНКТАМ ДЕРЕВА И НИЖНЯЯ НАВИГАЦИЯ
   document.querySelectorAll('.tree-leaf[data-file]').forEach(leaf => {
     leaf.addEventListener('click', async () => {
       document.querySelectorAll('.tree-leaf').forEach(l => l.classList.remove('active'));
@@ -273,61 +305,36 @@ document.addEventListener('DOMContentLoaded', () => {
       if (window.innerWidth <= 1100) toggleMenu();
 
       const file = leaf.getAttribute('data-file');
-      const anchor = leaf.getAttribute('data-anchor');
-
       if (currentLoadedFile !== file) {
         await loadHtmlFragment(file);
-      }
-
-      if (anchor) {
-        const target = document.getElementById(anchor);
-        if (target) {
-          window.scrollTo({ top: target.offsetTop - 24, behavior: 'smooth' });
-          return;
-        }
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
 
   function updateNavigationFooter() {
-    const leaves = Array.from(document.querySelectorAll('.tree-leaf[data-file]'));
-    const idx = leaves.findIndex(l => l.classList.contains('active'));
+    const mainLeaves = Array.from(document.querySelectorAll('.tree-leaf[data-file]:not([data-anchor])'));
+    const idx = mainLeaves.findIndex(l => l.getAttribute('data-file') === currentLoadedFile);
     const prevBtn = document.getElementById('prev-page-btn');
     const nextBtn = document.getElementById('next-page-btn');
 
     if (prevBtn) {
       prevBtn.style.visibility = idx > 0 ? 'visible' : 'hidden';
       if (idx > 0) {
-        prevBtn.textContent = `← Назад: ${leaves[idx - 1].textContent.replace('⚑', '').trim()}`;
-        prevBtn.onclick = () => leaves[idx - 1].click();
+        prevBtn.textContent = `← Назад: ${mainLeaves[idx - 1].textContent.replace('⚑', '').trim()}`;
+        prevBtn.onclick = () => mainLeaves[idx - 1].click();
       }
     }
     if (nextBtn) {
-      nextBtn.style.visibility = idx < leaves.length - 1 ? 'visible' : 'hidden';
-      if (idx < leaves.length - 1) {
-        nextBtn.textContent = `Далее: ${leaves[idx + 1].textContent.replace('⚑', '').trim()} →`;
-        nextBtn.onclick = () => leaves[idx + 1].click();
+      nextBtn.style.visibility = (idx !== -1 && idx < mainLeaves.length - 1) ? 'visible' : 'hidden';
+      if (idx !== -1 && idx < mainLeaves.length - 1) {
+        nextBtn.textContent = `Далее: ${mainLeaves[idx + 1].textContent.replace('⚑', '').trim()} →`;
+        nextBtn.onclick = () => mainLeaves[idx + 1].click();
       }
     }
   }
 
-  // 8. РЕЖИМ ПРОВЕРКИ И ПОИСК
-  const quizBtn = document.getElementById('btn-quiz-mode');
-  quizBtn?.addEventListener('click', () => {
-    quizBtn.classList.toggle('active-quiz');
-    document.body.classList.toggle('quiz-mode');
-    if (!document.body.classList.contains('quiz-mode')) {
-      document.querySelectorAll('.peeked').forEach(el => el.classList.remove('peeked'));
-    }
-  });
-
-  mainContent.addEventListener('click', e => {
-    if (document.body.classList.contains('quiz-mode') && e.target.tagName === 'SPAN' && e.target.className.includes('hl-')) {
-      e.target.classList.toggle('peeked');
-    }
-  });
-
+  // 8. ПОИСК И КНОПКА НАВЕРХ
   const searchInput = document.getElementById('search-input');
   const searchClear = document.getElementById('search-clear');
   searchInput?.addEventListener('input', () => {
@@ -358,7 +365,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ЗАПУСК
   updateBookmarksUI();
-  const initialFile = document.querySelector('.tree-leaf.active')?.getAttribute('data-file');
-  if (initialFile) loadHtmlFragment(initialFile);
+  loadHtmlFragment('texts/1-1.html');
   initCloudSync();
 });
