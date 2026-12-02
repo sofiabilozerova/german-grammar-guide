@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
-  <script src="https://unpkg.com" defer></script>
 </head>
 <body>
 
@@ -40,10 +39,9 @@
         <button class="search-clear" id="search-clear">×</button>
       </div>
 
-      <!-- Кнопки управления -->
-      <div class="tools-row">
+      <!-- Кнопка закладок на всю ширину -->
+      <div class="tools-row" style="grid-template-columns: 1fr;">
         <button class="tool-btn" id="btn-bookmarks">⚑ Закладки (<span id="bm-count">0</span>)</button>
-        <button class="tool-btn" id="btn-quiz-mode">👁 Проверка</button>
       </div>
     </div>
 
@@ -57,19 +55,13 @@
           <span class="arrow">▸</span>
         </button>
         <div class="tree-children">
-          <!-- Вложенный раздел 1.1 с подпунктами -->
-          <div class="tree-chapter open">
-            <button class="tree-btn" data-file="texts/1-1.html">
+          <!-- Подпункты внутри 1.1 подтянутся автоматически из texts/1-1.html -->
+          <div class="tree-chapter open" data-folder-file="texts/1-1.html">
+            <button class="tree-btn active" data-file="texts/1-1.html">
               <span class="tree-label"><span class="tree-bm">⚑</span>1.1. Артикль (Artikel)</span>
               <span class="arrow">▸</span>
             </button>
-            <div class="tree-children">
-              <div class="tree-leaf active" data-file="texts/1-1.html" data-anchor="rule-1-1-1"><span class="tree-bm">⚑</span>1.1.1. Функция артикля</div>
-              <div class="tree-leaf" data-file="texts/1-1.html" data-anchor="rule-1-1-2"><span class="tree-bm">⚑</span>1.1.2. Склонение артикля</div>
-              <div class="tree-leaf" data-file="texts/1-1.html" data-anchor="rule-1-1-3-1"><span class="tree-bm">⚑</span>1.1.3(1). Определённый артикль</div>
-              <div class="tree-leaf" data-file="texts/1-1.html" data-anchor="rule-1-1-3-2"><span class="tree-bm">⚑</span>1.1.3(2). Неопределённый артикль</div>
-              <div class="tree-leaf" data-file="texts/1-1.html" data-anchor="rule-1-1-3-3"><span class="tree-bm">⚑</span>1.1.3(3). Нулевой артикль</div>
-            </div>
+            <div class="tree-children" id="sub-texts-1-1"></div>
           </div>
 
           <div class="tree-leaf" data-file="texts/1-2.html"><span class="tree-bm">⚑</span>1.2. Грамматический род (Genus)</div>
@@ -121,6 +113,8 @@
   <button class="scroll-top-btn" id="scroll-top">↑ Наверх</button>
   <div class="toast" id="toast-msg"></div>
 
+  <!-- Подключаем Supabase строго перед app.js -->
+  <script src="https://jsdelivr.net"></script>
   <script src="app.js"></script>
 </body>
 </html>
