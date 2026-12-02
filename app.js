@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             loginBtn.textContent = "...";
             const { error } = await sbClient.auth.signInWithOtp({ 
                 email,
-                options: { emailRedirectTo: 'https://github.io' }
+                options: { emailRedirectTo: 'https://sofiabilozerova.github.io/german-grammar-guide/' }
             });
             loginBtn.textContent = "Войти";
             
