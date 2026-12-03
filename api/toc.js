@@ -53,4 +53,4 @@ export default async function handler(req, res) {
     console.error('TOC error:', err);
     return res.status(500).json({ error: 'Не удалось загрузить оглавление.' });
   }
-}ы
+}
