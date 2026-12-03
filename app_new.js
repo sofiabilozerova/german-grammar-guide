@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const SUPABASE_URL = 'https://' + PROJECT_ID + '.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_bnooAdpWFMMj14Vt-4m7_g_SSnnsXKZ';
 
-  let sbSession = JSON.parse(localStorage.getItem('sb_session') || 'null');
+  let currentLogin = localStorage.getItem('grammatik_login') || '';
   let userBookmarks = JSON.parse(localStorage.getItem('userBookmarks') || '[]');
   let userNotes = JSON.parse(localStorage.getItem('userNotes') || '{}');
   let showOnlyBookmarks = false;
@@ -12,92 +12,31 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const mainContent = document.getElementById('main-content');
   const loginBtn = document.getElementById('sb-login');
-  const emailInput = document.getElementById('sb-email');
+  const loginInput = document.getElementById('sb-email');
   const statusText = document.getElementById('sb-status');
 
-  // 1. ПРЯМАЯ АВТОРИЗАЦИЯ И ОБНОВЛЕНИЕ СЕССИИ SUPABASE
-  function checkUrlSession() {
-    if (window.location.hash && window.location.hash.includes('access_token=')) {
-      const params = new URLSearchParams(window.location.hash.substring(1));
-      const access_token = params.get('access_token');
-      const refresh_token = params.get('refresh_token');
-      if (access_token) {
-        sbSession = { access_token, refresh_token };
-        localStorage.setItem('sb_session', JSON.stringify(sbSession));
-        history.replaceState(null, '', window.location.pathname);
-      }
-    }
-  }
-
+  // 1. СИНХРОНИЗАЦИЯ ПО ЛОГИНУ
   async function sbFetch(path, options = {}) {
     const headers = {
       'apikey': SUPABASE_KEY,
       'Content-Type': 'application/json',
-      ...(sbSession?.access_token ? { 'Authorization': `Bearer ${sbSession.access_token}` } : {}),
       ...(options.headers || {})
     };
     return fetch(`${SUPABASE_URL}${path}`, { ...options, headers });
   }
 
-  async function refreshSessionToken() {
-    if (!sbSession?.refresh_token) return false;
-    try {
-      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-        method: 'POST',
-        headers: {
-          'apikey': SUPABASE_KEY,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ refresh_token: sbSession.refresh_token })
-      });
-      if (!res.ok) return false;
-      const data = await res.json();
-      if (data.access_token) {
-        sbSession = {
-          access_token: data.access_token,
-          refresh_token: data.refresh_token || sbSession.refresh_token,
-          user_id: data.user?.id || sbSession.user_id
-        };
-        localStorage.setItem('sb_session', JSON.stringify(sbSession));
-        return true;
-      }
-    } catch (e) {
-      console.warn('Refresh token error:', e);
-    }
-    return false;
-  }
-
   async function initCloudSync() {
-    checkUrlSession();
-    if (!sbSession?.access_token) return;
+    if (!currentLogin) return;
+
+    statusText.textContent = `Профиль: ${currentLogin}`;
+    loginBtn.textContent = 'Выйти';
+    loginInput.style.display = 'none';
 
     try {
-      let userRes = await sbFetch('/auth/v1/user');
-      // Если токен протух (прошёл 1 час) — обновляем его автоматически
-      if (!userRes.ok && sbSession?.refresh_token) {
-        const refreshed = await refreshSessionToken();
-        if (refreshed) {
-          userRes = await sbFetch('/auth/v1/user');
-        }
-      }
-
-      if (!userRes.ok) {
-        sbSession = null;
-        localStorage.removeItem('sb_session');
-        return;
-      }
-
-      const user = await userRes.json();
-      sbSession.user_id = user.id;
-      localStorage.setItem('sb_session', JSON.stringify(sbSession));
-
-      statusText.textContent = 'Синхронизация включена';
-      loginBtn.textContent = 'Выйти';
-      emailInput.style.display = 'none';
-
-      const dataRes = await sbFetch(`/rest/v1/user_data?user_id=eq.${user.id}&select=*`);
-      if (dataRes.ok) {
-        const rows = await dataRes.json();
+      const encodedId = encodeURIComponent(currentLogin);
+      const res = await sbFetch(`/rest/v1/user_data?user_id=eq.${encodedId}&select=*`);
+      if (res.ok) {
+        const rows = await res.json();
         if (rows && rows.length > 0) {
           userBookmarks = rows[0].bookmarks || [];
           userNotes = rows[0].notes || {};
@@ -106,39 +45,32 @@ document.addEventListener('DOMContentLoaded', async () => {
           localStorage.setItem('userNotes', JSON.stringify(userNotes));
           updateBookmarksUI();
           bindInPageInteractions();
+        } else {
+          await saveUserData();
         }
       }
     } catch (err) {
-      console.warn('Cloud sync error:', err);
+      console.warn('Ошибка загрузки из облака:', err);
     }
   }
 
   async function saveUserData() {
     localStorage.setItem('userBookmarks', JSON.stringify(userBookmarks));
     localStorage.setItem('userNotes', JSON.stringify(userNotes));
-    if (!sbSession?.user_id) return;
+    if (!currentLogin) return;
 
     try {
-      let res = await sbFetch('/rest/v1/user_data', {
+      const res = await sbFetch('/rest/v1/user_data?on_conflict=user_id', {
         method: 'POST',
         headers: { 'Prefer': 'resolution=merge-duplicates' },
         body: JSON.stringify({
-          user_id: sbSession.user_id,
+          user_id: currentLogin,
           bookmarks: userBookmarks,
           notes: userNotes
         })
       });
-
-      if (res.status === 401 && await refreshSessionToken()) {
-        await sbFetch('/rest/v1/user_data', {
-          method: 'POST',
-          headers: { 'Prefer': 'resolution=merge-duplicates' },
-          body: JSON.stringify({
-            user_id: sbSession.user_id,
-            bookmarks: userBookmarks,
-            notes: userNotes
-          })
-        });
+      if (!res.ok) {
+        console.error('Ошибка записи в Supabase:', await res.text());
       }
     } catch (err) {
       console.warn('Save error:', err);
@@ -146,32 +78,43 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   loginBtn?.addEventListener('click', async () => {
-    if (sbSession?.user_id) {
-      localStorage.removeItem('sb_session');
+    // Полная очистка данных при выходе
+    if (currentLogin) {
+      localStorage.removeItem('grammatik_login');
+      localStorage.removeItem('userBookmarks');
+      localStorage.removeItem('userNotes');
       window.location.reload();
       return;
     }
 
-    const email = emailInput.value.trim();
-    if (!email) return alert('Введите Email');
-    loginBtn.textContent = '...';
+    const val = loginInput.value.trim().toLowerCase();
+    if (!val) return alert('Введи свой логин или кодовое слово');
 
+    loginBtn.textContent = '...';
     try {
-      const redirect = encodeURIComponent(window.location.origin + window.location.pathname);
-      const res = await sbFetch(`/auth/v1/otp?redirect_to=${redirect}`, {
-        method: 'POST',
-        body: JSON.stringify({ email, create_user: true })
-      });
-      loginBtn.textContent = 'Войти';
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.msg || errData.error_description || `Код ${res.status}`);
+      const checkRes = await sbFetch(`/rest/v1/user_data?user_id=eq.${encodeURIComponent(val)}&select=user_id`);
+      const existing = checkRes.ok ? await checkRes.json() : [];
+
+      if (existing.length > 0) {
+        const ok = confirm(`Логин «${val}» уже существует. Если это твой профиль — нажми ОК, чтобы войти. Если нет — нажми Отмена и придумай другой.`);
+        if (!ok) {
+          loginBtn.textContent = 'Войти';
+          return;
+        }
       }
-      alert('Ссылка для входа отправлена на почту!');
+
+      currentLogin = val;
+      localStorage.setItem('grammatik_login', currentLogin);
+      await initCloudSync();
+      showToast(`Вы вошли как ${currentLogin}`);
     } catch (err) {
       loginBtn.textContent = 'Войти';
-      alert('Ошибка входа: ' + err.message);
+      alert('Ошибка соединения с базой: ' + err.message);
     }
+  });
+
+  loginInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') loginBtn?.click();
   });
 
   // 2. ЗАГРУЗКА КОНТЕНТА
@@ -229,7 +172,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       renderSection(activeSectionCode);
     }
 
-    // Очищаем несуществующие закладки только после загрузки всех доступных файлов
     cleanPhantomBookmarks();
     updateBookmarksUI();
   }
