@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Вход — Grammatik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Lora:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-paper: #FAF8F5;
+      --bg-sidebar: #F2EFE9;
+      --bg-card: #FFFFFF;
+      --ink-main: #181818;
+      --ink-body: #2C2C2E;
+      --ink-muted: #66635E;
+      --rule-light: #DFDCD4;
+      --accent-blue: #2563EB;
+      --error-bg: #FEF2F2;
+      --error-fg: #B91C1C;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background-color: var(--bg-paper);
+      color: var(--ink-body);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-card);
+      border: 1px solid var(--rule-light);
+      border-radius: 12px;
+      padding: 32px 28px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .brand-title {
+      font-family: 'Lora', serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink-main);
+      text-decoration: none;
+    }
+
+    .brand-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      background: var(--bg-sidebar);
+      color: var(--ink-muted);
+      border: 1px solid var(--rule-light);
+      padding: 2px 8px;
+      border-radius: 5px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink-main);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-main);
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14.5px;
+      background: var(--bg-paper);
+      border: 1px solid var(--rule-light);
+      border-radius: 8px;
+      color: var(--ink-main);
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    input:focus {
+      border-color: var(--accent-blue);
+      background: var(--bg-card);
+    }
+
+    .submit-btn {
+      width: 100%;
+      margin-top: 6px;
+      padding: 11px 16px;
+      background: var(--ink-main);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      background: var(--accent-blue);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .submit-btn.loading .spinner {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error-box {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--error-bg);
+      color: var(--error-fg);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .back-links {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule-light);
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .back-links a {
+      color: var(--ink-muted);
+      text-decoration: none;
+    }
+
+    .back-links a:hover {
+      color: var(--accent-blue);
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-card">
+    <div class="brand-row">
+      <a href="/" class="brand-title">Grammatik</a>
+      <span class="brand-badge">Доступ</span>
+    </div>
+
+    <h1>Вход в аккаунт</h1>
+    <p class="subtitle">Введите логин и пароль для доступа ко всем главам, закладкам и личным заметкам.</p>
+
+    <div class="error-box" id="error-box"></div>
+
+    <form id="login-form">
+      <div class="field">
+        <label for="login-input">Логин</label>
+        <input type="text" id="login-input" placeholder="Например, sofia" autocomplete="username" required />
+      </div>
+
+      <div class="field">
+        <label for="pass-input">Пароль</label>
+        <input type="password" id="pass-input" placeholder="••••••••" autocomplete="current-password" required />
+      </div>
+
+      <button type="submit" class="submit-btn" id="submit-btn">
+        <span class="spinner"></span>
+        <span id="submit-text">Войти</span>
+      </button>
+    </form>
+
+    <div class="back-links">
+      <a href="/">← На главную</a>
+      <a href="/grammar/">Открыть демо-главу →</a>
+    </div>
+  </div>
+
+  <script src="/shared/auth.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const rawNext = params.get('next') || '/grammar/';
+    const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/grammar/';
+
+    // Если пользователь уже вошёл — сразу перенаправляем
+    if (window.GrammatikAuth.getSession()) {
+      window.location.replace(safeNext);
+    }
+
+    const form = document.getElementById('login-form');
+    const loginInput = document.getElementById('login-input');
+    const passInput = document.getElementById('pass-input');
+    const submitBtn = document.getElementById('submit-btn');
+    const submitText = document.getElementById('submit-text');
+    const errorBox = document.getElementById('error-box');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorBox.style.display = 'none';
+
+      const login = loginInput.value.trim();
+      const pass = passInput.value.trim();
+      if (!login || !pass) return;
+
+      submitBtn.disabled = true;
+      submitBtn.classList.add('loading');
+      submitText.textContent = 'Подключаемся…';
+
+      try {
+        await window.GrammatikAuth.login(login, pass);
+        window.location.replace(safeNext);
+      } catch (err) {
+        errorBox.textContent = err.message || 'Ошибка входа.';
+        errorBox.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('loading');
+        submitText.textContent = 'Войти';
+      }
+    });
+  </script>
+</body>
+</html>
