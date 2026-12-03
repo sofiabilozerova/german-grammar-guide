@@ -4,6 +4,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const SUPABASE_KEY = 'sb_publishable_bnooAdpWFMMj14Vt-4m7_g_SSnnsXKZ';
 
   let currentLogin = localStorage.getItem('grammatik_login') || '';
+  let currentPassHash = localStorage.getItem('grammatik_pass_hash') || '';
+  let authMode = 'login'; // 'login' | 'register'
+
   let userBookmarks = JSON.parse(localStorage.getItem('userBookmarks') || '[]');
   let userNotes = JSON.parse(localStorage.getItem('userNotes') || '{}');
   let showOnlyBookmarks = false;
@@ -11,11 +14,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   let activeSectionCode = '1.1';
 
   const mainContent = document.getElementById('main-content');
-  const loginBtn = document.getElementById('sb-login');
-  const loginInput = document.getElementById('sb-email');
+  const tabLogin = document.getElementById('tab-login');
+  const tabRegister = document.getElementById('tab-register');
+  const authTabs = document.getElementById('auth-tabs');
+  const authFields = document.getElementById('auth-fields');
+  const loginInput = document.getElementById('sb-login-input');
+  const passInput = document.getElementById('sb-pass-input');
+  const submitBtn = document.getElementById('sb-submit-btn');
   const statusText = document.getElementById('sb-status');
 
-  // 1. СИНХРОНИЗАЦИЯ ПО ЛОГИНУ
+  // Хэширование пароля (с защитой на случай локального запуска без HTTPS)
+  async function hashPassword(password) {
+    const str = password + '_grammatik_salt';
+    if (window.crypto && window.crypto.subtle) {
+      const msgBuffer = new TextEncoder().encode(str);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    // Запасной вариант, если файл открыт локально по file://
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+
   async function sbFetch(path, options = {}) {
     const headers = {
       'apikey': SUPABASE_KEY,
@@ -25,12 +44,54 @@ document.addEventListener('DOMContentLoaded', async () => {
     return fetch(`${SUPABASE_URL}${path}`, { ...options, headers });
   }
 
+  // Переключение вкладок Вход / Регистрация
+  tabLogin?.addEventListener('click', () => {
+    authMode = 'login';
+    tabLogin.classList.add('active-bm');
+    tabRegister.classList.remove('active-bm');
+    submitBtn.textContent = 'Войти';
+  });
+
+  tabRegister?.addEventListener('click', () => {
+    authMode = 'register';
+    tabRegister.classList.add('active-bm');
+    tabLogin.classList.remove('active-bm');
+    submitBtn.textContent = 'Создать';
+  });
+
+  function logoutAndReset() {
+    localStorage.removeItem('grammatik_login');
+    localStorage.removeItem('grammatik_pass_hash');
+    localStorage.removeItem('userBookmarks');
+    localStorage.removeItem('userNotes');
+    window.location.reload();
+  }
+
+  // Безопасный вывод логина через textContent
+  function renderLoggedInState() {
+    if (!currentLogin) return;
+    authTabs.style.display = 'none';
+    authFields.style.display = 'none';
+    statusText.innerHTML = '';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.style.cssText = 'color:#15803D; font-weight:500;';
+    nameSpan.textContent = `● ${currentLogin}`;
+
+    const logoutBtn = document.createElement('button');
+    logoutBtn.type = 'button';
+    logoutBtn.textContent = 'Выйти';
+    logoutBtn.style.cssText = 'background:none; border:1px solid var(--rule-light); border-radius:4px; padding:2px 8px; font-size:11.5px; cursor:pointer; color:var(--ink-muted);';
+    logoutBtn.addEventListener('click', logoutAndReset);
+
+    statusText.appendChild(nameSpan);
+    statusText.appendChild(logoutBtn);
+  }
+
+  // Загрузка данных профиля и сверка пароля
   async function initCloudSync() {
     if (!currentLogin) return;
-
-    statusText.textContent = `Профиль: ${currentLogin}`;
-    loginBtn.textContent = 'Выйти';
-    loginInput.style.display = 'none';
+    renderLoggedInState();
 
     try {
       const encodedId = encodeURIComponent(currentLogin);
@@ -38,83 +99,143 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (res.ok) {
         const rows = await res.json();
         if (rows && rows.length > 0) {
-          userBookmarks = rows[0].bookmarks || [];
-          userNotes = rows[0].notes || {};
+          const row = rows[0];
+          // Если в базе уже стоит пароль, а на втором устройстве его нет или он не совпадает — разлогиниваем
+          if (row.password_hash && row.password_hash !== currentPassHash) {
+            logoutAndReset();
+            return;
+          }
+
+          userBookmarks = row.bookmarks || [];
+          userNotes = row.notes || {};
           cleanPhantomBookmarks();
           localStorage.setItem('userBookmarks', JSON.stringify(userBookmarks));
           localStorage.setItem('userNotes', JSON.stringify(userNotes));
           updateBookmarksUI();
           bindInPageInteractions();
-        } else {
-          await saveUserData();
         }
       }
     } catch (err) {
-      console.warn('Ошибка загрузки из облака:', err);
+      console.warn('Ошибка синхронизации:', err);
     }
   }
 
+  // Сохранение данных (не затирает существующий пароль в базе)
   async function saveUserData() {
     localStorage.setItem('userBookmarks', JSON.stringify(userBookmarks));
     localStorage.setItem('userNotes', JSON.stringify(userNotes));
     if (!currentLogin) return;
 
+    const payload = {
+      user_id: currentLogin,
+      bookmarks: userBookmarks,
+      notes: userNotes,
+      ...(currentPassHash ? { password_hash: currentPassHash } : {})
+    };
+
     try {
       const res = await sbFetch('/rest/v1/user_data?on_conflict=user_id', {
         method: 'POST',
         headers: { 'Prefer': 'resolution=merge-duplicates' },
-        body: JSON.stringify({
-          user_id: currentLogin,
-          bookmarks: userBookmarks,
-          notes: userNotes
-        })
+        body: JSON.stringify(payload)
       });
-      if (!res.ok) {
-        console.error('Ошибка записи в Supabase:', await res.text());
-      }
+      if (!res.ok) console.error('Ошибка записи в Supabase:', await res.text());
     } catch (err) {
       console.warn('Save error:', err);
     }
   }
 
-  loginBtn?.addEventListener('click', async () => {
-    // Полная очистка данных при выходе
-    if (currentLogin) {
-      localStorage.removeItem('grammatik_login');
-      localStorage.removeItem('userBookmarks');
-      localStorage.removeItem('userNotes');
-      window.location.reload();
-      return;
+  // Обработка Входа и Регистрации
+  submitBtn?.addEventListener('click', async () => {
+    const login = loginInput.value.trim().toLowerCase();
+    const pass = passInput.value.trim();
+
+    if (!login || !pass) {
+      return alert('Введите логин и пароль.');
+    }
+    if (login.length < 3) {
+      return alert('Логин должен быть не короче 3 символов.');
     }
 
-    const val = loginInput.value.trim().toLowerCase();
-    if (!val) return alert('Введи свой логин или кодовое слово');
+    const origText = submitBtn.textContent;
+    submitBtn.textContent = '...';
+    submitBtn.disabled = true;
 
-    loginBtn.textContent = '...';
     try {
-      const checkRes = await sbFetch(`/rest/v1/user_data?user_id=eq.${encodeURIComponent(val)}&select=user_id`);
-      const existing = checkRes.ok ? await checkRes.json() : [];
+      const encodedId = encodeURIComponent(login);
+      const checkRes = await sbFetch(`/rest/v1/user_data?user_id=eq.${encodedId}&select=user_id,password_hash,bookmarks,notes`);
+      if (!checkRes.ok) throw new Error('Ошибка связи с базой данных');
 
-      if (existing.length > 0) {
-        const ok = confirm(`Логин «${val}» уже существует. Если это твой профиль — нажми ОК, чтобы войти. Если нет — нажми Отмена и придумай другой.`);
-        if (!ok) {
-          loginBtn.textContent = 'Войти';
+      const existing = await checkRes.json();
+      const passHash = await hashPassword(pass);
+
+      if (authMode === 'register') {
+        if (existing.length > 0) {
+          alert(`Логин «${login}» уже занят! Придумайте другой или переключитесь на вкладку «Вход».`);
           return;
         }
-      }
 
-      currentLogin = val;
-      localStorage.setItem('grammatik_login', currentLogin);
-      await initCloudSync();
-      showToast(`Вы вошли как ${currentLogin}`);
+        const createRes = await sbFetch('/rest/v1/user_data', {
+          method: 'POST',
+          body: JSON.stringify({
+            user_id: login,
+            password_hash: passHash,
+            bookmarks: userBookmarks,
+            notes: userNotes
+          })
+        });
+        if (!createRes.ok) throw new Error('Не удалось создать профиль');
+
+        currentLogin = login;
+        currentPassHash = passHash;
+        localStorage.setItem('grammatik_login', currentLogin);
+        localStorage.setItem('grammatik_pass_hash', currentPassHash);
+        renderLoggedInState();
+        showToast(`Аккаунт «${login}» создан!`);
+      } else {
+        if (existing.length === 0) {
+          alert(`Пользователь «${login}» не найден. Нажмите «Регистрация», чтобы создать профиль.`);
+          return;
+        }
+
+        const userRow = existing[0];
+        if (!userRow.password_hash) {
+          currentLogin = login;
+          currentPassHash = passHash;
+          localStorage.setItem('grammatik_login', currentLogin);
+          localStorage.setItem('grammatik_pass_hash', currentPassHash);
+          userBookmarks = userRow.bookmarks || [];
+          userNotes = userRow.notes || {};
+          await saveUserData();
+          renderLoggedInState();
+          updateBookmarksUI();
+          bindInPageInteractions();
+          showToast('Пароль установлен, вход выполнен!');
+          return;
+        }
+
+        if (userRow.password_hash !== passHash) {
+          alert('Неверный пароль!');
+          return;
+        }
+
+        currentLogin = login;
+        currentPassHash = passHash;
+        localStorage.setItem('grammatik_login', currentLogin);
+        localStorage.setItem('grammatik_pass_hash', currentPassHash);
+        await initCloudSync();
+        showToast(`Добро пожаловать, ${login}!`);
+      }
     } catch (err) {
-      loginBtn.textContent = 'Войти';
-      alert('Ошибка соединения с базой: ' + err.message);
+      alert('Ошибка: ' + err.message);
+    } finally {
+      submitBtn.textContent = origText;
+      submitBtn.disabled = false;
     }
   });
 
-  loginInput?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') loginBtn?.click();
+  passInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submitBtn?.click();
   });
 
   // 2. ЗАГРУЗКА КОНТЕНТА
