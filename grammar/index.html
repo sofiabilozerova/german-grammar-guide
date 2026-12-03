@@ -14,7 +14,7 @@
   <!-- Мобильная шапка -->
   <div class="mobile-topbar">
     <span class="brand-title">Grammatik</span>
-    <button class="mobile-menu-btn" id="mobile-menu-toggle">☰ Оглавление</button>
+    <button class="mobile-menu-btn" id="mobile-menu-toggle" type="button">☰ Оглавление</button>
   </div>
   <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
@@ -26,13 +26,20 @@
         <a href="/" class="brand-badge" style="text-decoration:none;">← Портал</a>
       </div>
 
-      <!-- Компактный блок статуса профиля (вход вынесен на /login.html) -->
+      <!-- Статус профиля -->
       <div class="auth-sidebar-box" id="auth-sidebar-box"></div>
 
       <!-- Индикатор пробуждения Neon -->
       <div class="db-loading-banner" id="db-loading-banner" style="display:none;">
         <span class="spinner-inline"></span>
-        <span>Загрузка разделов из базы…</span>
+        <span>Загрузка оглавления из базы…</span>
+      </div>
+
+      <!-- Фильтр языка (Все / RU / DE) -->
+      <div class="lang-filter-row" id="lang-filter-row" style="display:none;">
+        <button type="button" class="lang-filter-btn active" data-lang="all">Все</button>
+        <button type="button" class="lang-filter-btn" data-lang="ru">RU</button>
+        <button type="button" class="lang-filter-btn" data-lang="de">DE</button>
       </div>
 
       <!-- Поиск -->
@@ -54,7 +61,7 @@
       </div>
     </div>
 
-    <!-- Древовидное оглавление -->
+    <!-- Древовидное оглавление (для гостей — витрина, после входа строится динамически из /api/toc) -->
     <div class="sidebar-scroll" id="toc-container">
       <div class="part-title">Часть I. Морфология (1–7)</div>
 
@@ -71,27 +78,9 @@
             </button>
             <div class="tree-children"></div>
           </div>
-          <div class="tree-chapter" data-sec="1.2">
-            <button class="tree-btn" data-open-sec="1.2" type="button">
-              <span class="tree-label"><span class="tree-bm">⚑</span>1.2. Грамматический род (Genus)</span>
-              <span class="arrow">▸</span>
-            </button>
-            <div class="tree-children"></div>
-          </div>
-          <div class="tree-chapter" data-sec="1.3">
-            <button class="tree-btn" data-open-sec="1.3" type="button">
-              <span class="tree-label"><span class="tree-bm">⚑</span>1.3. Склонение существительных</span>
-              <span class="arrow">▸</span>
-            </button>
-            <div class="tree-children"></div>
-          </div>
-          <div class="tree-chapter" data-sec="1.4">
-            <button class="tree-btn" data-open-sec="1.4" type="button">
-              <span class="tree-label"><span class="tree-bm">⚑</span>1.4. Множественное число</span>
-              <span class="arrow">▸</span>
-            </button>
-            <div class="tree-children"></div>
-          </div>
+          <div class="tree-chapter" data-sec="1.2"><button class="tree-btn" data-open-sec="1.2" type="button"><span class="tree-label"><span class="tree-bm">⚑</span>1.2. Грамматический род (Genus)</span><span class="arrow">▸</span></button><div class="tree-children"></div></div>
+          <div class="tree-chapter" data-sec="1.3"><button class="tree-btn" data-open-sec="1.3" type="button"><span class="tree-label"><span class="tree-bm">⚑</span>1.3. Склонение существительных</span><span class="arrow">▸</span></button><div class="tree-children"></div></div>
+          <div class="tree-chapter" data-sec="1.4"><button class="tree-btn" data-open-sec="1.4" type="button"><span class="tree-label"><span class="tree-bm">⚑</span>1.4. Множественное число</span><span class="arrow">▸</span></button><div class="tree-children"></div></div>
         </div>
       </div>
 
