@@ -26,12 +26,21 @@
         <span class="brand-badge">Онлайн-свод</span>
       </div>
 
-      <!-- Вход через Supabase -->
-      <div class="auth-mini">
-        <input type="email" id="sb-email" placeholder="Email для облака" />
-        <button id="sb-login">Войти</button>
+           <!-- Вход и Регистрация через Supabase -->
+      <div class="auth-box" id="auth-box">
+        <div class="auth-tabs" id="auth-tabs" style="display:flex; gap:6px; margin-bottom:6px;">
+          <button type="button" class="tool-btn active-bm" id="tab-login" style="padding:3px 6px; font-size:11.5px;">Вход</button>
+          <button type="button" class="tool-btn" id="tab-register" style="padding:3px 6px; font-size:11.5px;">Регистрация</button>
+        </div>
+        <div id="auth-fields" style="display:flex; flex-direction:column; gap:6px;">
+          <input type="text" id="sb-login-input" placeholder="Логин" style="width:100%; padding:6px 9px; border:1px solid var(--rule-light); border-radius:6px; font-size:13px;" />
+          <div style="display:flex; gap:6px;">
+            <input type="password" id="sb-pass-input" placeholder="Пароль" style="flex:1; min-width:0; padding:6px 9px; border:1px solid var(--rule-light); border-radius:6px; font-size:13px;" />
+            <button type="button" id="sb-submit-btn" style="padding:6px 12px; background:var(--accent-blue); color:#fff; border:none; border-radius:6px; font-size:12.5px; font-weight:500; cursor:pointer;">Войти</button>
+          </div>
+        </div>
+        <div class="auth-status" id="sb-status" style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;"></div>
       </div>
-      <div class="auth-status" id="sb-status"></div>
 
       <!-- Поиск -->
       <div class="search-wrap">
